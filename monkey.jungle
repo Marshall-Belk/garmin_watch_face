@@ -1,0 +1,7 @@
+project.manifest = manifest.xml
+# 3 = strict: the compiler rejects any value that might be null and isn't checked.
+project.typecheck = 3
+
+# Each watch compiles the shared code plus exactly one Layout module.
+base.sourcePath = source;source-amoled
+round-208x208.sourcePath = source;source-mip

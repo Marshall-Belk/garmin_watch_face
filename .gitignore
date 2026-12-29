@@ -1,0 +1,41 @@
+# Signing key: whoever has it can publish updates as you.
+developer_key*
+*.der
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local secrets, such as API keys. None today; this is a safety net.
+.env
+.env.*
+!.env.example
+
+# Build output: recreated from source by every build.
+bin/
+build/
+*.prg
+*.prg.debug.xml
+*.iq
+
+# Activity recordings: can hold your health and GPS data.
+*.fit
+
+# Archives: Git can't diff them, and they can hide a copy of the key.
+*.zip
+*.tgz
+*.tar.gz
+
+# Python leftovers from tools/build_assets.py: specific to one computer.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs and files made by the operating system or an editor.
+*.log
+Thumbs.db
+[Dd]esktop.ini
+.DS_Store
+*.swp
+*~
