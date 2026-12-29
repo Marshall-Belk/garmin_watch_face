@@ -22,8 +22,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Set weather | `ciqkit sim weather --avail on --cond Rain --temp 9` |
 | Always-on mode, and back | `ciqkit sim display aod`, `ciqkit sim display high` |
 | Picture of several states | `ciqkit sim gallery low-battery full twelve-hour rain snow aod` |
-| Run unit tests | `ciqkit test fr265` |
-| Build for all watches, test, export | `ciqkit check` |
+| Run a test level | `./runtests.cmd quick`, `./runtests.cmd full` (see "Test levels") |
 
 ## Workflow for every change
 
@@ -31,25 +30,21 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 2. **Plan.** Say what will change and why. For a new design, or if it could go more than one
    way, show the options and let Marshall choose before writing code.
 3. **Change one thing at a time**, so a bad result has one possible cause.
-4. **Build `fr265`, `fenix7` and `fr55`.** They compile different layout code, so one can
-   break while the others work. Fix errors; never lower the type-check level.
+4. **Run the test level the change needs** (see "Test levels"). For a simple change that is
+   `./runtests.cmd quick` and nothing more. Fix errors; never lower the type-check level.
 5. **Look at it.** Take an "after" picture in each state the change affects (table below),
    then open the picture and describe what it shows. A successful build says nothing about
    how the face looks.
-6. **Finish.** Build one watch per screen size (list below), or run `ciqkit export` for all.
-   Report what changed, what you looked at, and what you did not test. Attach or link the before and after pictures.
+6. **Finish.** Report which level you ran and its result, what changed, what you looked at,
+   and what you did not test. Attach or link the before and after pictures.
 
 | You changed | Check at least |
 | --- | --- |
-| Colors, positions, fonts | `fr265`, `venux1`, `fenix7` and `fr55`, with battery at 8% and 100%, 12 and 24 hour |
+| Colors, positions, fonts | `./runtests.cmd look`; `./runtests.cmd look-full` if other screens change too |
 | Always-on drawing | `fr265` with `display aod`: black background, few lit pixels |
 | Weather | `rain`, `snow`, and `--avail off` (weather disappears, nothing else moves) |
 | Text formatting or null handling in `Metrics` | A unit test |
-| `manifest.xml`, `monkey.jungle`, resources | `ciqkit export`, which builds every watch |
-
-One watch per screen size: `fenix9pro51mm` (466), `fr965` (454), `fr265` (416), `fr165` (390),
-`fr265s` (360), `venux1` (448x486), `venusq2` (320x360), `fenix7x` (280), `fenix7` (260),
-`fenix7s` (240), `fr255s` (218), `fr55` (208).
+| `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd full` |
 
 ## Simulator pitfalls
 
@@ -63,12 +58,29 @@ One watch per screen size: `fenix9pro51mm` (466), `fr965` (454), `fr265` (416), 
 - The simulator can't show real battery drain or how a screen looks outdoors. Never claim a
   change was tested on a watch unless it was.
 
-## Tests
+## Test levels
 
-There are no unit tests yet, so `ciqkit test` and `ciqkit check` fail at the test step. Until
-there are, build each watch and run `ciqkit export` instead. New pure logic should come with a
-`(:test)` function. To make existing logic testable, split formatting from sensor reading, for
-example `formatSteps(steps)` called by `stepsText()`.
+`tests/levels.conf` defines the levels and `./runtests.cmd <level>` runs one, in PowerShell
+and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub runs `full` from the
+same file on every push.
+
+| Level | What it runs | When |
+| --- | --- | --- |
+| `quick` | Build and unit tests on `fr265` only | Every simple change |
+| `full` | Release build of every watch, unit tests on one watch per screen size | Before a push, or when the change isn't simple |
+| `look` | Pictures on `fr265` | A visual change |
+| `look-full` | Pictures on one watch per kind of screen | A visual change that affects other screens |
+
+- **A change is simple when `fr265` runs all of it.** Then run only `quick`; don't build or
+  open other watches. It isn't simple if it touches `source-mip/`, `source-mono/`, resources
+  for another screen, `manifest.xml` or `monkey.jungle`, because `fr265` never uses those and
+  `quick` would pass whatever you broke.
+- To try one other watch, name it: `./runtests.cmd quick fr55`.
+- `look` and `look-full` close and reopen the simulator. They only save pictures: open them.
+- Simulator states live in `scenarios.local`. Add one there and name it in a level.
+- New logic comes with a `(:test)` function in `tests/`. Keep reading a sensor and formatting
+  its value apart, as `stepsText()` and `formatSteps()` do, so a test can pass in any value.
+- Don't change a level, or remove a watch from one, to make a failure go away.
 
 ## Design rules
 

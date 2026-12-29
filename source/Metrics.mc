@@ -1,6 +1,7 @@
 import Toybox.Activity;
 import Toybox.ActivityMonitor;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
@@ -9,6 +10,9 @@ import Toybox.Weather;
 
 // Reads the watch's data and returns text ready to draw. Drawing code never
 // touches a sensor API, so "what does null mean here?" is answered only in this file.
+//
+// xText() reads a value and formatX() turns it into text. A test can't change the clock or
+// the step count, but it can call formatX() with any value.
 module Metrics {
 
     const NO_DATA = "--";
@@ -18,19 +22,27 @@ module Metrics {
 
     function timeText() as String {
         var clock = System.getClockTime();
-        if (System.getDeviceSettings().is24Hour) {
-            return clock.hour.format("%02d") + ":" + clock.min.format("%02d");
+        return formatTime(clock.hour, clock.min, System.getDeviceSettings().is24Hour);
+    }
+
+    function formatTime(hour as Number, minute as Number, is24Hour as Boolean) as String {
+        if (is24Hour) {
+            return hour.format("%02d") + ":" + minute.format("%02d");
         }
-        var hour = clock.hour % 12;
-        return (hour == 0 ? 12 : hour).toString() + ":" + clock.min.format("%02d");
+        hour = hour % 12;
+        return (hour == 0 ? 12 : hour).toString() + ":" + minute.format("%02d");
+    }
+
+    function dateText() as String {
+        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        return formatDate(now.day_of_week as Number, now.month as Number, now.day);
     }
 
     // Built from our own names because the bitmap font only has Latin letters. The
     // system's names follow the watch language and could contain ones it lacks.
-    function dateText() as String {
-        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        return DAYS[(now.day_of_week as Number) - 1] + ", "
-            + MONTHS[(now.month as Number) - 1] + " " + now.day;
+    // Garmin counts days (from Sunday) and months from 1.
+    function formatDate(dayOfWeek as Number, month as Number, day as Number) as String {
+        return DAYS[dayOfWeek - 1] + ", " + MONTHS[month - 1] + " " + day;
     }
 
     // The live reading is null between measurements, so fall back to the last stored one.
@@ -53,7 +65,10 @@ module Metrics {
     }
 
     function stepsText() as String {
-        var steps = ActivityMonitor.getInfo().steps;
+        return formatSteps(ActivityMonitor.getInfo().steps);
+    }
+
+    function formatSteps(steps as Number?) as String {
         if (steps == null) {
             return NO_DATA;
         }
@@ -86,11 +101,16 @@ module Metrics {
         if (celsius == null) {
             return null;
         }
+        return formatTemperature(celsius, System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE);
+    }
+
+    // Rounds to a whole number before making text, because -0.4 formatted directly is "-0".
+    function formatTemperature(celsius as Numeric, fahrenheit as Boolean) as String {
         var degrees = celsius.toFloat();
-        if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
+        if (fahrenheit) {
             degrees = degrees * 1.8 + 32;
         }
-        return degrees.format("%.0f") + "°";
+        return Math.round(degrees).toNumber() + "°";
     }
 
     // Garmin has 54 weather conditions; eight icons cover them.

@@ -43,6 +43,10 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 | `source-amoled/`, `source-mip/`, `source-mono/` | `Layout.mc`: colors and positions for each kind of screen |
 | `resources-<shape>-<size>/` | Generated fonts and icons for one screen size |
 | `launcher-icons/` | Generated menu icons for the few watches that need another size |
+| `tests/` | Unit tests, and `levels.conf`: which tests and watches make up each level |
+| `scenarios.local` | Simulator states used for pictures, such as low battery or rain |
+| `runtests.cmd`, `tools/runtests.ps1` | Runs a test level |
+| `.github/workflows/test.yml` | Runs the `full` level on GitHub on every push |
 | `resources/` | What every watch shares: the app name |
 | `design/`, `tools/build_assets.py` | Artwork, and the script that turns it into those resources |
 
@@ -61,6 +65,10 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 **Slow data is cached.** The screen redraws every second while you look at it. Body Battery and weather barely change, so they are read once a minute to save battery.
 
 **It asks for one permission.** `SensorHistory`, for Body Battery. Permissions are shown at install, so fewer is better.
+
+**Tests come in levels.** `runtests quick` checks only the Forerunner 265 and is meant for every small change. `runtests full` checks all watches. GitHub runs the same `full` level, because a pipeline with its own list slowly drifts from what you run yourself. Both read `tests/levels.conf`. Pictures are separate levels: a person has to judge them, so they can't pass or fail on GitHub.
+
+**GitHub never gets the signing key.** The compiler needs a signature, but only the store checks whose it is, so test builds there use a throwaway key.
 
 ## Changing things
 

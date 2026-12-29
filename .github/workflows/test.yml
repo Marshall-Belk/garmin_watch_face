@@ -1,0 +1,37 @@
+name: Tests
+
+# Every push runs the "full" level of tests/levels.conf, the same one as "runtests full" on a PC.
+# "Run workflow" on GitHub's Actions page can run another level.
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Level from tests/levels.conf (picture levels only work on a PC)
+        default: full
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Community image with Garmin's SDK 9.3.0, watch files and simulator, from
+      # github.com/matco/connectiq-tester. The digest pins one exact copy, so nobody can
+      # change what runs here. Update it when adding a watch that is newer than the image.
+      GARMIN_IMAGE: ghcr.io/matco/connectiq-tester@sha256:802009faf9d65f4c321c059038272e027a79b120cf932abbb00856ae7cc4204f
+      LEVEL: ${{ inputs.level || 'full' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker pull --quiet "$GARMIN_IMAGE"
+      - run: ./tools/runtests.ps1 $env:LEVEL
+        shell: pwsh
