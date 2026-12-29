@@ -26,7 +26,11 @@ module LayoutTests {
         var bitmap;
         if (Graphics has :createBufferedBitmap) {
             var ref = Graphics.createBufferedBitmap(options);
-            bitmap = (ref has :get ? ref.get() : ref) as BufferedBitmap;
+            if (ref has :get) {
+                bitmap = ref.get() as BufferedBitmap;
+            } else {
+                bitmap = ref as BufferedBitmap;
+            }
         } else {
             bitmap = new Graphics.BufferedBitmap(options);
         }
