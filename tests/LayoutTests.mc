@@ -26,11 +26,9 @@ module LayoutTests {
         var bitmap;
         if (Graphics has :createBufferedBitmap) {
             var ref = Graphics.createBufferedBitmap(options);
-            if (ref has :get) {
-                bitmap = ref.get() as BufferedBitmap;
-            } else {
-                bitmap = ref as BufferedBitmap;
-            }
+            // Called by name because SDK 9.3.0, which GitHub uses, rejects ref.get() when
+            // building for the Forerunner 55, even though that watch never gets here.
+            bitmap = new Lang.Method(ref, :get).invoke() as BufferedBitmap;
         } else {
             bitmap = new Graphics.BufferedBitmap(options);
         }
