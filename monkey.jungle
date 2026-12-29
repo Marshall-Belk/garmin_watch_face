@@ -2,6 +2,60 @@ project.manifest = manifest.xml
 # 3 = strict: the compiler rejects any value that might be null and isn't checked.
 project.typecheck = 3
 
-# Each watch compiles the shared code plus exactly one Layout module.
-base.sourcePath = source;source-amoled
-round-208x208.sourcePath = source;source-mip
+# Garmin's compiler finds the fonts and icons itself: it uses the resources-<shape>-<size>
+# folder that matches the watch. This file only says which Layout module goes with each size.
+#
+# There is no default Layout on purpose. A watch with a screen that isn't listed here fails to
+# build, instead of building with the wrong layout.
+base.sourcePath = source
+
+# Full color
+round-466x466.sourcePath = $(base.sourcePath);source-amoled
+round-454x454.sourcePath = $(base.sourcePath);source-amoled
+round-416x416.sourcePath = $(base.sourcePath);source-amoled
+round-390x390.sourcePath = $(base.sourcePath);source-amoled
+round-360x360.sourcePath = $(base.sourcePath);source-amoled
+rectangle-448x486.sourcePath = $(base.sourcePath);source-amoled
+rectangle-320x360.sourcePath = $(base.sourcePath);source-amoled
+
+# 64 colors. excludeAnnotations leaves out code tagged for the other color count.
+round-280x280.sourcePath = $(base.sourcePath);source-mip
+round-280x280.excludeAnnotations = colors8
+round-260x260.sourcePath = $(base.sourcePath);source-mip
+round-260x260.excludeAnnotations = colors8
+round-240x240.sourcePath = $(base.sourcePath);source-mip
+round-240x240.excludeAnnotations = colors8
+round-218x218.sourcePath = $(base.sourcePath);source-mip
+round-218x218.excludeAnnotations = colors8
+
+# 8 colors
+round-208x208.sourcePath = $(base.sourcePath);source-mip
+round-208x208.excludeAnnotations = colors64
+
+# Black and white (Instinct)
+semioctagon-176x176.sourcePath = $(base.sourcePath);source-mono
+semioctagon-166x166.sourcePath = $(base.sourcePath);source-mono
+semioctagon-163x156.sourcePath = $(base.sourcePath);source-mono
+
+# Launcher icons. Each screen folder holds the size most of its watches use. These watches
+# want another size, so they add a folder that overrides just that one icon.
+instinctcrossover.resourcePath = $(instinctcrossover.resourcePath);launcher-icons/26px
+instinctcrossoveramoled.resourcePath = $(instinctcrossoveramoled.resourcePath);launcher-icons/38px
+approachs50.resourcePath = $(approachs50.resourcePath);launcher-icons/56px
+vivoactive5.resourcePath = $(vivoactive5.resourcePath);launcher-icons/56px
+approachs7042mm.resourcePath = $(approachs7042mm.resourcePath);launcher-icons/60px
+descentg2.resourcePath = $(descentg2.resourcePath);launcher-icons/60px
+descentmk343mm.resourcePath = $(descentmk343mm.resourcePath);launcher-icons/60px
+descentmk351mm.resourcePath = $(descentmk351mm.resourcePath);launcher-icons/60px
+epix2pro42mm.resourcePath = $(epix2pro42mm.resourcePath);launcher-icons/60px
+epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);launcher-icons/60px
+instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);launcher-icons/60px
+marq2.resourcePath = $(marq2.resourcePath);launcher-icons/60px
+marq2aviator.resourcePath = $(marq2aviator.resourcePath);launcher-icons/60px
+venu2s.resourcePath = $(venu2s.resourcePath);launcher-icons/61px
+approachs7047mm.resourcePath = $(approachs7047mm.resourcePath);launcher-icons/70px
+d2airx10.resourcePath = $(d2airx10.resourcePath);launcher-icons/70px
+venu2.resourcePath = $(venu2.resourcePath);launcher-icons/70px
+venu2plus.resourcePath = $(venu2plus.resourcePath);launcher-icons/70px
+venu3.resourcePath = $(venu3.resourcePath);launcher-icons/70px
+venu3s.resourcePath = $(venu3s.resourcePath);launcher-icons/70px

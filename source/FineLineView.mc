@@ -4,9 +4,10 @@ import Toybox.System;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// Draws the face. Every position is in the design's 416 px space and goes through
-// px(), so each screen size shares the same numbers. What differs between AMOLED and
-// low-color screens lives in Layout, and the build picks the right one per watch.
+// Draws the face. The design is a 416 px square, scaled to the largest square that fits the
+// screen and centered. px() converts a length, and atX() and atY() convert a position, so
+// every screen size shares the same numbers. What differs between kinds of screen lives in
+// Layout, and the build picks the right one per watch.
 class FineLineView extends WatchUi.WatchFace {
 
     // Always-on colors. Only AMOLED watches ever use them.
@@ -25,7 +26,9 @@ class FineLineView extends WatchUi.WatchFace {
     private var _steps as BitmapType;
     private var _bolt as BitmapType;
 
-    private var _width as Number = 416;
+    private var _size as Number = 416;
+    private var _left as Number = 0;
+    private var _top as Number = 0;
     private var _asleep as Boolean = false;
 
     // The screen redraws every second while you look at it, but these change slowly
@@ -47,7 +50,11 @@ class FineLineView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
-        _width = dc.getWidth();
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        _size = width < height ? width : height;
+        _left = (width - _size) / 2;
+        _top = (height - _size) / 2;
     }
 
     // Wrist down: updates drop to once a minute and the always-on limits apply.
@@ -78,11 +85,11 @@ class FineLineView extends WatchUi.WatchFace {
         dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
 
         drawWeather(dc);
-        centered(dc, 208, Layout.DATE_Y, _dateFont, Metrics.dateText());
+        centered(dc, Layout.DATE_X, Layout.DATE_Y, _dateFont, Metrics.dateText());
         centered(dc, 208, Layout.TIME_Y, _timeFont, Metrics.timeText());
-        drawMetric(dc, 208 - Layout.COLUMN_GAP, _heart, Metrics.heartRateText());
-        drawMetric(dc, 208, _steps, Metrics.stepsText());
-        drawMetric(dc, 208 + Layout.COLUMN_GAP, _bolt, _bodyBattery);
+        drawHeartRate(dc);
+        drawMetric(dc, atX(Layout.STEPS_X), atY(Layout.METRICS_Y), _steps, Metrics.stepsText());
+        drawMetric(dc, atX(Layout.BODY_X), atY(Layout.METRICS_Y), _bolt, _bodyBattery);
         drawWatchBattery(dc);
     }
 
@@ -98,9 +105,22 @@ class FineLineView extends WatchUi.WatchFace {
         centered(dc, 208 + shift[0], Layout.TIME_Y + shift[1], _timeFont, Metrics.timeText());
     }
 
-    private function drawMetric(dc as Dc, x as Number, icon as BitmapType, text as String) as Void {
-        dc.drawBitmap(px(x) - px(Layout.ICON_SIZE) / 2, px(Layout.ICON_Y), icon);
-        centered(dc, x, Layout.VALUE_Y, _valueFont, text);
+    // Moves into the round window on watches that have one.
+    private function drawHeartRate(dc as Dc) as Void {
+        var x = atX(Layout.HEART_X);
+        var y = atY(Layout.HEART_Y);
+        var window = Layout.windowCenter();
+        if (window != null) {
+            x = window[0];
+            y = window[1] - px(Layout.VALUE_DROP);
+        }
+        drawMetric(dc, x, y, _heart, Metrics.heartRateText());
+    }
+
+    // Takes screen pixels, not design units, because the window's position is in pixels.
+    private function drawMetric(dc as Dc, x as Number, y as Number, icon as BitmapType, text as String) as Void {
+        dc.drawBitmap(x - px(Layout.ICON_SIZE) / 2, y, icon);
+        dc.drawText(x, y + px(Layout.VALUE_DROP), _valueFont, text, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Left out entirely when there is no forecast, for example with no phone nearby.
@@ -111,9 +131,9 @@ class FineLineView extends WatchUi.WatchFace {
             return;
         }
         var textOffset = px(Layout.WEATHER_SIZE) + px(7);
-        var x = (_width - textOffset - dc.getTextWidthInPixels(text, _dateFont)) / 2;
-        dc.drawBitmap(x, px(Layout.WEATHER_Y), icon);
-        dc.drawText(x + textOffset, px(Layout.WEATHER_TEXT_Y), _dateFont, text, Graphics.TEXT_JUSTIFY_LEFT);
+        var x = atX(Layout.WEATHER_X) - (textOffset + dc.getTextWidthInPixels(text, _dateFont)) / 2;
+        dc.drawBitmap(x, atY(Layout.WEATHER_Y), icon);
+        dc.drawText(x + textOffset, atY(Layout.WEATHER_TEXT_Y), _dateFont, text, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // Drawn in code instead of as a picture because the fill follows the charge.
@@ -123,8 +143,8 @@ class FineLineView extends WatchUi.WatchFace {
         var width = px(Layout.BATTERY_WIDTH);
         var height = px(Layout.BATTERY_HEIGHT);
         var textOffset = width + px(15);
-        var x = (_width - textOffset - dc.getTextWidthInPixels(text, _smallFont)) / 2;
-        var y = px(Layout.BATTERY_Y);
+        var x = atX(208) - (textOffset + dc.getTextWidthInPixels(text, _smallFont)) / 2;
+        var y = atY(Layout.BATTERY_Y);
 
         dc.setColor(Layout.GREEN, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(x + 1, y + 1, (width - 2) * level / 100, height - 2);
@@ -132,7 +152,7 @@ class FineLineView extends WatchUi.WatchFace {
         dc.setPenWidth(Layout.PEN);
         dc.drawRoundedRectangle(x, y, width, height, px(4));
         dc.drawLine(x + width + px(4), y + height / 3, x + width + px(4), y + height - height / 3);
-        dc.drawText(x + textOffset, px(Layout.BATTERY_TEXT_Y), _smallFont, text, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x + textOffset, atY(Layout.BATTERY_TEXT_Y), _smallFont, text, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     private function refreshSlowMetrics() as Void {
@@ -152,10 +172,18 @@ class FineLineView extends WatchUi.WatchFace {
     }
 
     private function centered(dc as Dc, x as Number, y as Number, font as FontType, text as String) as Void {
-        dc.drawText(px(x), px(y), font, text, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(atX(x), atY(y), font, text, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     private function px(design as Number) as Number {
-        return (design * _width + 208) / 416;
+        return (design * _size + 208) / 416;
+    }
+
+    private function atX(design as Number) as Number {
+        return _left + px(design);
+    }
+
+    private function atY(design as Number) as Number {
+        return _top + px(design);
     }
 }

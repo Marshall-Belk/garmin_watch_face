@@ -2,25 +2,37 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// 208 px reflective screens such as the Forerunner 55. They show eight pure colors and
-// can't blend edges, so the background mixes cream from white and yellow pixels, which
-// the eye blends into off-white. Small text is larger relative to the screen, because at
-// half the pixels it would be unreadable, and rows move to fit it.
+// Round reflective screens, 208 to 280 px, with 8 or 64 colors. None of them has a cream,
+// so the background mixes it from white and yellow pixels, which the eye blends into
+// off-white. Small text is larger relative to the screen, because at this pixel count it
+// would be unreadable, and rows move to fit it.
 module Layout {
     const INK = 0x000000;
-    const GREEN = 0x00FF00;
     const PEN = 1;
 
-    // Icon sizes match ICONS and WEATHER in tools/build_assets.py.
-    const ICON_SIZE = 46;
-    const WEATHER_SIZE = 40;
+    // The only code that depends on the color count, so it is chosen by tag in
+    // monkey.jungle. The pattern and icons differ too, but those are resources.
+    (:colors8) const GREEN = 0x00FF00;
+    (:colors64) const GREEN = 0x55AA55;
+
+    const WEATHER_X = 208;
     const WEATHER_Y = 18;
     const WEATHER_TEXT_Y = 20;
+    const DATE_X = 208;
     const DATE_Y = 60;
     const TIME_Y = 90;
-    const COLUMN_GAP = 112;
-    const ICON_Y = 236;
-    const VALUE_Y = 288;
+
+    // Icon sizes match the LARGE_TEXT styles in tools/build_assets.py.
+    const ICON_SIZE = 46;
+    const WEATHER_SIZE = 40;
+
+    // Each metric is an icon with its value below.
+    const HEART_X = 96;
+    const HEART_Y = 236;
+    const STEPS_X = 208;
+    const BODY_X = 320;
+    const METRICS_Y = 236;
+    const VALUE_DROP = 52;
 
     const BATTERY_Y = 346;
     const BATTERY_TEXT_Y = 336;
@@ -44,5 +56,9 @@ module Layout {
             }
         }
     }
+
+    // These screens have no separate round window. See source-mono/.
+    function windowCenter() as [Number, Number]? {
+        return null;
+    }
 }
-''

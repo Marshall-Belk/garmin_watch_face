@@ -19,7 +19,7 @@ Always-on display (AMOLED watches): the same outlined numbers in cream on black,
 Notes:
 - Weather comes from your phone through Garmin Connect. It is hidden when no forecast is available.
 - Dates are shown in English.
-- On the Forerunner 55, the off-white background is made from a fine pattern of white and yellow pixels, and the colors are simpler to suit its screen.
+- On watches with a reflective screen, such as the fēnix 7 and Forerunner 55, the off-white background is made from a fine pattern of white and yellow pixels, and the colors are simpler to suit the screen.
 
 Permission: Sensor History is used only to read your Body Battery level. Nothing is stored or sent anywhere.
 
