@@ -10,4 +10,5 @@
     <bitmap id="WxSnow" filename="wx_snow.png" dithering="none" />
     <bitmap id="WxStorm" filename="wx_storm.png" dithering="none" />
     <bitmap id="WxSun" filename="wx_sun.png" dithering="none" />
+    <bitmap id="Paper" filename="paper.png" dithering="none" />
 </drawables>

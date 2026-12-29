@@ -1,3 +1,6 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+
 // Bright, high-resolution screens. This is the design as drawn.
 module Layout {
     const BACKGROUND = 0xFBF5E6;
@@ -20,4 +23,9 @@ module Layout {
     const BATTERY_TEXT_Y = 350;
     const BATTERY_WIDTH = 30;
     const BATTERY_HEIGHT = 16;
+
+    function drawBackground(dc as Graphics.Dc) as Void {
+        dc.setColor(INK, BACKGROUND);
+        dc.clear();
+    }
 }

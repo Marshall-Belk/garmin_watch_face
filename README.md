@@ -10,7 +10,7 @@ A Garmin watch face, written in Monkey C.
 | vívoactive 5 | `vivoactive5` | 390 px AMOLED | Full design |
 | Venu 3S | `venu3s` | 390 px AMOLED | Full design |
 | Instinct 3 AMOLED 45mm | `instinct3amoled45mm` | 390 px AMOLED | Full design |
-| Forerunner 55 | `fr55` | 208 px, 8 colors | White background, pure colors, larger small text |
+| Forerunner 55 | `fr55` | 208 px, 8 colors | Off-white background made from a fine pattern of white and yellow pixels, pure colors, larger small text |
 
 ## From here to the store
 
@@ -44,7 +44,7 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 
 **There is one set of images per screen size.** The build picks the folder matching the watch's screen. Scaling images on the watch would blur 2 px lines, while positions scale cleanly, so `px()` converts them from the 416 px design.
 
-**There are two layouts, chosen when building.** The Forerunner 55 can't show cream or smooth edges, and half-size text would be unreadable. Rather than fill the view with `if` checks, `monkey.jungle` compiles in one of two `Layout` modules. The view doesn't know which one it got.
+**There are two layouts, chosen when building.** The Forerunner 55 shows only eight colors, so its off-white is made from a fine pattern of white and yellow pixels. It also can't show smooth edges, and half-size text would be unreadable. Rather than fill the view with `if` checks, `monkey.jungle` compiles in one of two `Layout` modules. The view doesn't know which one it got.
 
 **There are two drawing modes.** With your wrist down, Garmin limits a face to under 10% of the screen's light and one update a minute. A cream background would break that, so always-on inverts the colors and moves the time a few pixels each minute.
 

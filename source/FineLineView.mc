@@ -74,8 +74,7 @@ class FineLineView extends WatchUi.WatchFace {
     }
 
     private function drawFull(dc as Dc) as Void {
-        dc.setColor(Layout.INK, Layout.BACKGROUND);
-        dc.clear();
+        Layout.drawBackground(dc);
         dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
 
         drawWeather(dc);

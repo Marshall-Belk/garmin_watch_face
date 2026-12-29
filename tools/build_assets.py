@@ -34,6 +34,18 @@ WEATHER = 34
 SMALL_SCREEN_WEATHER = 40
 PURE = {"#EF3E42": "#FF0000", "#5AA9F0": "#00FFFF", "#FFCB3D": "#FFFF00", "#FF9F45": "#FFFF00", "#111111": "#000000"}
 SUPERSAMPLE = 8
+# Must be a multiple of 8 so the dots line up between tiles.
+PAPER_TILE = 40
+
+
+def paper_tile():
+    """Off-white for eight-color screens: one yellow pixel in eight, on white."""
+    tile = Image.new("RGB", (PAPER_TILE, PAPER_TILE), (255, 255, 255))
+    for y in range(PAPER_TILE):
+        for x in range(PAPER_TILE):
+            if (x + 3 * y) % 8 == 0:
+                tile.putpixel((x, y), (255, 255, 0))
+    return tile
 
 
 def shoot(page, html, w, h, clear=False):
@@ -128,11 +140,15 @@ def main():
                 else:
                     icon = shoot(page, svg.replace("<svg ", f'<svg width="{px}" height="{px}" '), px, px, clear=True)
                 icon.save(base / "drawables" / f"{name}.png", optimize=True)
+            names = list(icons)
+            if low:
+                paper_tile().save(base / "drawables/paper.png", optimize=True)
+                names.append("paper")
             ids = lambda n: "".join(w.capitalize() for w in n.split("_"))
             (base / "fonts/fonts.xml").write_text("<fonts>\n" + "".join(
                 f'    <font id="{ids(n)}Font" filename="{n}.fnt" antialias="{str(not low).lower()}" />\n' for n in FONTS) + "</fonts>\n", newline="\n")
             (base / "drawables/drawables.xml").write_text("<drawables>\n" + "".join(
-                f'    <bitmap id="{ids(n)}" filename="{n}.png" dithering="none" />\n' for n in icons) + "</drawables>\n", newline="\n")
+                f'    <bitmap id="{ids(n)}" filename="{n}.png" dithering="none" />\n' for n in names) + "</drawables>\n", newline="\n")
         browser.close()
 
 
