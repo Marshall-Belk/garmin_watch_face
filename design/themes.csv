@@ -1,0 +1,3 @@
+number,id,label,digits,red,blue,yellow,digits_64,red_64,blue_64,yellow_64,digits_8,red_8,blue_8,yellow_8
+0,original,Original,,,,,,,,,,,,
+1,sorbet,Sorbet,#F8C3D0 #FFCDAE #FFE39A #BFE5CC #BBDDF7,#EE6C8A,#6FB6EE,#FFCF5C,#FFAAAA #FFAA55 #FFFF55 #AAFFAA #AAFFFF,#FF55AA,#55AAFF,#FFAA55,#FF00FF #FF0000 #FFFF00 #00FF00 #00FFFF,#FF0000,#00FFFF,#FFFF00

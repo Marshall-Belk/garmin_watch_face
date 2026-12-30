@@ -14,6 +14,9 @@ module Layout {
     // monkey.jungle. The pattern and icons differ too, but those are resources.
     (:colors8) const GREEN = 0x00FF00;
     (:colors64) const GREEN = 0x55AA55;
+    (:colors8) const YELLOW = 0xFFFF00;
+    (:colors64) const YELLOW = 0xFFAA00;
+    const RED = 0xFF0000;
 
     const WEATHER_X = 208;
     const WEATHER_Y = 18;
@@ -26,12 +29,14 @@ module Layout {
     const ICON_SIZE = 46;
     const WEATHER_SIZE = 40;
 
-    // Each metric is an icon with its value below.
-    const HEART_X = 96;
-    const HEART_Y = 236;
-    const STEPS_X = 208;
-    const BODY_X = 320;
-    const METRICS_Y = 236;
+    // The three data spots. Each is an emblem with its value below.
+    const LEFT_X = 96;
+    const LEFT_Y = 236;
+    const MIDDLE_X = 208;
+    const RIGHT_X = 320;
+    const SPOTS_Y = 236;
+    // The widest a value can be before it crowds the next spot.
+    const SPOT_WIDTH = 108;
     const VALUE_DROP = 52;
 
     const BATTERY_Y = 346;

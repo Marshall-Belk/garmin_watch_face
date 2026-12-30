@@ -3,4 +3,6 @@
     <font id="DateFont" filename="date.fnt" antialias="false" />
     <font id="ValueFont" filename="value.fnt" antialias="false" />
     <font id="SmallFont" filename="small.fnt" antialias="false" />
+    <font id="TinyFont" filename="tiny.fnt" antialias="false" />
+    <font id="FillFont" filename="fill.fnt" antialias="false" />
 </fonts>

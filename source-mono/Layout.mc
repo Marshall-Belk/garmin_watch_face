@@ -4,12 +4,15 @@ import Toybox.WatchUi;
 
 // Black-and-white Instinct screens, 156 to 176 px. They can show no off-white at all, not
 // even as a pattern, because the only other color is black. Most have a small round window
-// at the top right that covers part of the screen. Heart rate goes there, and the weather
+// at the top right that covers part of the screen. The left spot goes there, and the weather
 // and date move left to clear it.
 module Layout {
     const BACKGROUND = 0xFFFFFF;
     const INK = 0x000000;
+    // One ink, so the battery color can't change here. The percentage still tells.
     const GREEN = 0x000000;
+    const YELLOW = 0x000000;
+    const RED = 0x000000;
     const PEN = 1;
 
     const WEATHER_X = 150;
@@ -23,12 +26,14 @@ module Layout {
     const ICON_SIZE = 46;
     const WEATHER_SIZE = 40;
 
-    // Each metric is an icon with its value below.
-    const HEART_X = 340;
-    const HEART_Y = 32;
-    const STEPS_X = 130;
-    const BODY_X = 286;
-    const METRICS_Y = 272;
+    // The three data spots. Each is an emblem with its value below.
+    const LEFT_X = 340;
+    const LEFT_Y = 32;
+    const MIDDLE_X = 130;
+    const RIGHT_X = 286;
+    const SPOTS_Y = 272;
+    // The widest a value can be before it crowds the next spot.
+    const SPOT_WIDTH = 130;
     const VALUE_DROP = 48;
 
     const BATTERY_Y = 376;
@@ -42,7 +47,7 @@ module Layout {
     }
 
     // The window sits in a slightly different place on each Instinct, so ask the watch.
-    // Null on the Instinct Crossover, which has none; heart rate then uses HEART_X.
+    // Null on the Instinct Crossover, which has none; the left spot then uses LEFT_X.
     function windowCenter() as [Number, Number]? {
         if (!(WatchUi has :getSubscreen)) {
             return null;

@@ -1,13 +1,92 @@
 <drawables>
+    <bitmap id="Alarms" filename="alarms.png" dithering="none" />
+    <bitmap id="Altitude" filename="altitude.png" dithering="none" />
+    <bitmap id="Battery" filename="battery.png" dithering="none" />
+    <bitmap id="BatteryRed" filename="battery_red.png" dithering="none" />
+    <bitmap id="BatteryYellow" filename="battery_yellow.png" dithering="none" />
     <bitmap id="Bolt" filename="bolt.png" dithering="none" />
+    <bitmap id="Calories" filename="calories.png" dithering="none" />
+    <bitmap id="CloudCover" filename="cloud_cover.png" dithering="none" />
+    <bitmap id="Date" filename="date.png" dithering="none" />
+    <bitmap id="Day1" filename="day_1.png" dithering="none" />
+    <bitmap id="Day2" filename="day_2.png" dithering="none" />
+    <bitmap id="Day3" filename="day_3.png" dithering="none" />
+    <bitmap id="DewPoint" filename="dew_point.png" dithering="none" />
+    <bitmap id="Distance" filename="distance.png" dithering="none" />
+    <bitmap id="Dnd" filename="dnd.png" dithering="none" />
+    <bitmap id="FeelsLike" filename="feels_like.png" dithering="none" />
+    <bitmap id="FloorsDown" filename="floors_down.png" dithering="none" />
+    <bitmap id="FloorsUp" filename="floors_up.png" dithering="none" />
+    <bitmap id="Golf" filename="golf.png" dithering="none" />
     <bitmap id="Heart" filename="heart.png" dithering="none" />
+    <bitmap id="HighLow" filename="high_low.png" dithering="none" />
+    <bitmap id="Humidity" filename="humidity.png" dithering="none" />
+    <bitmap id="Intensity" filename="intensity.png" dithering="none" />
+    <bitmap id="Lte" filename="lte.png" dithering="none" />
+    <bitmap id="MoveBar" filename="move_bar.png" dithering="none" />
+    <bitmap id="NextEvent" filename="next_event.png" dithering="none" />
+    <bitmap id="NightMode" filename="night_mode.png" dithering="none" />
+    <bitmap id="Notifications" filename="notifications.png" dithering="none" />
+    <bitmap id="Pace10k" filename="pace_10k.png" dithering="none" />
+    <bitmap id="Pace5k" filename="pace_5k.png" dithering="none" />
+    <bitmap id="PaceFull" filename="pace_full.png" dithering="none" />
+    <bitmap id="PaceHalf" filename="pace_half.png" dithering="none" />
+    <bitmap id="Phone" filename="phone.png" dithering="none" />
+    <bitmap id="PhoneAway" filename="phone_away.png" dithering="none" />
+    <bitmap id="Pressure" filename="pressure.png" dithering="none" />
+    <bitmap id="PulseOx" filename="pulse_ox.png" dithering="none" />
+    <bitmap id="PushDistance" filename="push_distance.png" dithering="none" />
+    <bitmap id="Pushes" filename="pushes.png" dithering="none" />
+    <bitmap id="RainChance" filename="rain_chance.png" dithering="none" />
+    <bitmap id="Recovery" filename="recovery.png" dithering="none" />
+    <bitmap id="Respiration" filename="respiration.png" dithering="none" />
+    <bitmap id="SleepScore" filename="sleep_score.png" dithering="none" />
+    <bitmap id="Solar" filename="solar.png" dithering="none" />
     <bitmap id="Steps" filename="steps.png" dithering="none" />
+    <bitmap id="Stress" filename="stress.png" dithering="none" />
+    <bitmap id="Sunrise" filename="sunrise.png" dithering="none" />
+    <bitmap id="Sunset" filename="sunset.png" dithering="none" />
+    <bitmap id="Temperature" filename="temperature.png" dithering="none" />
+    <bitmap id="Time10k" filename="time_10k.png" dithering="none" />
+    <bitmap id="Time5k" filename="time_5k.png" dithering="none" />
+    <bitmap id="TimeFull" filename="time_full.png" dithering="none" />
+    <bitmap id="TimeHalf" filename="time_half.png" dithering="none" />
+    <bitmap id="Tones" filename="tones.png" dithering="none" />
+    <bitmap id="Training" filename="training.png" dithering="none" />
+    <bitmap id="Uv" filename="uv.png" dithering="none" />
+    <bitmap id="Vibration" filename="vibration.png" dithering="none" />
+    <bitmap id="Visibility" filename="visibility.png" dithering="none" />
+    <bitmap id="Vo2Bike" filename="vo2_bike.png" dithering="none" />
+    <bitmap id="Vo2Run" filename="vo2_run.png" dithering="none" />
+    <bitmap id="WatchTemp" filename="watch_temp.png" dithering="none" />
+    <bitmap id="WeekBike" filename="week_bike.png" dithering="none" />
+    <bitmap id="WeekRun" filename="week_run.png" dithering="none" />
+    <bitmap id="Weekday" filename="weekday.png" dithering="none" />
+    <bitmap id="Wifi" filename="wifi.png" dithering="none" />
+    <bitmap id="Wind" filename="wind.png" dithering="none" />
+    <bitmap id="WindFrom" filename="wind_from.png" dithering="none" />
     <bitmap id="WxCloud" filename="wx_cloud.png" dithering="none" />
+    <bitmap id="WxDust" filename="wx_dust.png" dithering="none" />
     <bitmap id="WxFog" filename="wx_fog.png" dithering="none" />
+    <bitmap id="WxHail" filename="wx_hail.png" dithering="none" />
+    <bitmap id="WxHaze" filename="wx_haze.png" dithering="none" />
+    <bitmap id="WxHeavyRain" filename="wx_heavy_rain.png" dithering="none" />
+    <bitmap id="WxHurricane" filename="wx_hurricane.png" dithering="none" />
+    <bitmap id="WxIce" filename="wx_ice.png" dithering="none" />
+    <bitmap id="WxLightRain" filename="wx_light_rain.png" dithering="none" />
     <bitmap id="WxMoon" filename="wx_moon.png" dithering="none" />
     <bitmap id="WxPartly" filename="wx_partly.png" dithering="none" />
     <bitmap id="WxRain" filename="wx_rain.png" dithering="none" />
+    <bitmap id="WxShowers" filename="wx_showers.png" dithering="none" />
+    <bitmap id="WxSmoke" filename="wx_smoke.png" dithering="none" />
     <bitmap id="WxSnow" filename="wx_snow.png" dithering="none" />
     <bitmap id="WxStorm" filename="wx_storm.png" dithering="none" />
     <bitmap id="WxSun" filename="wx_sun.png" dithering="none" />
+    <bitmap id="WxTornado" filename="wx_tornado.png" dithering="none" />
+    <bitmap id="WxUnknown" filename="wx_unknown.png" dithering="none" />
+    <bitmap id="WxWindy" filename="wx_windy.png" dithering="none" />
+    <bitmap id="WxWintryMix" filename="wx_wintry_mix.png" dithering="none" />
+    <bitmap id="HeartSorbet" filename="heart_sorbet.png" dithering="none" />
+    <bitmap id="StepsSorbet" filename="steps_sorbet.png" dithering="none" />
+    <bitmap id="BoltSorbet" filename="bolt_sorbet.png" dithering="none" />
 </drawables>
