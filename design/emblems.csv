@@ -1,64 +1,64 @@
-number,icon,label
-0,heart,Heart rate
-1,bolt,Body Battery
-2,stress,Stress
-3,pulse_ox,Pulse Ox
-4,respiration,Respiration
-5,sleep_score,Sleep score
-6,recovery,Recovery time
-7,steps,Steps
-8,distance,Distance
-9,calories,Calories
-10,floors_up,Floors climbed
-11,floors_down,Floors descended
-12,intensity,Intensity minutes this week
-13,move_bar,Move bar
-14,pushes,Wheelchair pushes
-15,push_distance,Wheelchair distance
-16,vo2_run,"VO2 max, running"
-17,vo2_bike,"VO2 max, cycling"
-18,training,Training status
-19,week_run,Weekly run distance
-20,week_bike,Weekly bike distance
-21,golf,Last golf round
-22,time_5k,5K race time
-23,time_10k,10K race time
-24,time_half,Half marathon time
-25,time_full,Marathon time
-26,pace_5k,5K race pace
-27,pace_10k,10K race pace
-28,pace_half,Half marathon pace
-29,pace_full,Marathon pace
-30,temperature,Temperature
-31,high_low,High and low
-32,feels_like,Feels like
-33,watch_temp,Watch sensor temperature
-34,day_1,High tomorrow
-35,day_2,High in 2 days
-36,day_3,High in 3 days
-37,rain_chance,Rain chance
-38,humidity,Humidity
-39,dew_point,Dew point
-40,wind,Wind speed
-41,wind_from,Wind direction
-42,cloud_cover,Cloud cover
-43,uv,UV index
-44,visibility,Visibility
-45,sunrise,Sunrise
-46,sunset,Sunset
-47,altitude,Altitude
-48,pressure,Air pressure
-49,battery,Watch battery
-50,solar,Solar input
-51,notifications,Notifications
-52,next_event,Next calendar event
-53,date,Date
-54,weekday,Weekday
-55,alarms,Alarms
-56,phone,Phone connection
-57,dnd,Do not disturb
-58,wifi,Wi-Fi
-59,lte,LTE
-60,tones,Tones
-61,vibration,Vibration
-62,night_mode,Night mode
+number,icon,group,label
+0,heart,health,Heart rate
+1,bolt,health,Body Battery
+2,stress,health,Stress
+3,pulse_ox,health,Pulse Ox
+4,respiration,health,Respiration
+5,sleep_score,health,Sleep score
+6,recovery,health,Recovery time
+7,steps,activity,Steps
+8,distance,activity,Distance
+9,calories,activity,Calories
+10,floors_up,activity,Floors climbed
+11,floors_down,activity,Floors descended
+12,intensity,activity,Intensity minutes this week
+13,move_bar,activity,Move bar
+14,pushes,activity,Wheelchair pushes
+15,push_distance,activity,Wheelchair distance
+16,vo2_run,training,"VO2 max, running"
+17,vo2_bike,training,"VO2 max, cycling"
+18,training,training,Training status
+19,week_run,training,Weekly run distance
+20,week_bike,training,Weekly bike distance
+21,golf,training,Last golf round
+22,time_5k,training,5K race time
+23,time_10k,training,10K race time
+24,time_half,training,Half marathon time
+25,time_full,training,Marathon time
+26,pace_5k,training,5K race pace
+27,pace_10k,training,10K race pace
+28,pace_half,training,Half marathon pace
+29,pace_full,training,Marathon pace
+30,temperature,weather,Temperature
+31,high_low,weather,High and low
+32,feels_like,weather,Feels like
+33,watch_temp,weather,Watch sensor temperature
+34,day_1,weather,High tomorrow
+35,day_2,weather,High in 2 days
+36,day_3,weather,High in 3 days
+37,rain_chance,weather,Rain chance
+38,humidity,weather,Humidity
+39,dew_point,weather,Dew point
+40,wind,weather,Wind speed
+41,wind_from,weather,Wind direction
+42,cloud_cover,weather,Cloud cover
+43,uv,weather,UV index
+44,visibility,weather,Visibility
+45,sunrise,weather,Sunrise
+46,sunset,weather,Sunset
+47,altitude,weather,Altitude
+48,pressure,weather,Air pressure
+49,battery,watch,Watch battery
+50,solar,watch,Solar input
+51,notifications,watch,Notifications
+52,next_event,watch,Next calendar event
+53,date,watch,Date
+54,weekday,watch,Weekday
+55,alarms,watch,Alarms
+56,phone,watch,Phone connection
+57,dnd,watch,Do not disturb
+58,wifi,watch,Wi-Fi
+59,lte,watch,LTE
+60,tones,watch,Tones
+61,vibration,watch,Vibration
+62,night_mode,watch,Night mode

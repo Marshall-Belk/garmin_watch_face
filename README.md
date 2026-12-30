@@ -40,9 +40,11 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 | `source/Metrics.mc` | Reads the time, date, weather and main sensors, returns text |
 | `source/EmblemData.mc` | Reads the value for each emblem, returns text |
 | `source/Emblems.mc`, `resources/settings/` | Generated: the emblem list and the phone settings menu |
+| `source/Spots.mc` | Which emblem each spot shows, saved on the watch |
+| `source/SpotMenus.mc` | The Customize menu on the watch |
 | `source/Battery.mc` | Which battery level gets which color |
 | `source-complications/`, `source-no-complications/` | Values only newer watches share, and a stand-in for older ones |
-| `design/emblems.csv` | Every emblem: its saved number, picture and menu label |
+| `design/emblems.csv` | Every emblem: its saved number, picture, menu group and label |
 | `source/FineLineView.mc` | Draws the screen |
 | `monkey.jungle` | Which screen gets which layout and launcher icon |
 | `source-amoled/`, `source-mip/`, `source-mono/` | `Layout.mc`: colors and positions for each kind of screen |
@@ -69,7 +71,7 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 
 **Slow data is cached.** The screen redraws every second while you look at it. Body Battery and weather barely change, so they are read once a minute to save battery.
 
-**The wearer picks the emblems.** 63 kinds of data can't share one screen, so each of the three spots shows any one of them, chosen in the Garmin phone app. Only the chosen pictures are loaded, so a long list costs almost no memory. A kind that a watch can't measure shows `--`.
+**The wearer picks the emblems.** 63 kinds of data can't share one screen, so each of the three spots shows any one of them, chosen in the Garmin phone app or in the face's Customize menu on the watch. Both save to the same place (`Spots`), and the watch menu is split into groups because 63 names are too many to scroll with buttons. Only the chosen pictures are loaded, so a long list costs almost no memory. A kind that a watch can't measure shows `--`.
 
 **One table defines the emblems.** The number saved on a watch, the picture and the menu label have to agree. `tools/build_assets.py` writes all three from `design/emblems.csv`, so they can't drift apart. Never reuse or change a number: watches in use have it saved.
 

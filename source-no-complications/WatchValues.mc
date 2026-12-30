@@ -4,6 +4,8 @@ import Toybox.Lang;
 // Same functions as source-complications/, so the rest of the code needs no checks.
 module WatchValues {
 
+    const AVAILABLE = false;
+
     function follow(types as Array<Number>, onChange as Method() as Void) as Void {
     }
 

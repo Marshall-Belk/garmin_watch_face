@@ -16,7 +16,7 @@ Always-on display (AMOLED watches): the same outlined numbers in cream on black,
 
 Notes:
 - Weather comes from your phone through Garmin Connect. It is hidden when no forecast is available.
-- Change the three spots in the Connect IQ app on your phone. Data your watch doesn't support shows as "--". Training values, sleep score and calendar events need a watch with Connect IQ 4.2 or newer.
+- Change the three spots with Customize in the watch's own watch face menu, on watches that have it, or in the Connect IQ app on your phone. Data your watch doesn't support shows as "--". Training values, sleep score and calendar events need a watch with Connect IQ 4.2 or newer.
 - Dates are shown in English.
 - On watches with a reflective screen, such as the fēnix 7 and Forerunner 55, the off-white background is made from a fine pattern of white and yellow pixels, and the colors are simpler to suit the screen.
 

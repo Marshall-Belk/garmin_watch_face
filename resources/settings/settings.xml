@@ -209,71 +209,76 @@
         </setting>
     </settings>
     <strings>
-        <string id="LeftSpot" scope="settings">Left spot</string>
-        <string id="MiddleSpot" scope="settings">Middle spot</string>
-        <string id="RightSpot" scope="settings">Right spot</string>
-        <string id="EmblemHeart" scope="settings">Heart rate</string>
-        <string id="EmblemBolt" scope="settings">Body Battery</string>
-        <string id="EmblemStress" scope="settings">Stress</string>
-        <string id="EmblemPulseOx" scope="settings">Pulse Ox</string>
-        <string id="EmblemRespiration" scope="settings">Respiration</string>
-        <string id="EmblemSleepScore" scope="settings">Sleep score</string>
-        <string id="EmblemRecovery" scope="settings">Recovery time</string>
-        <string id="EmblemSteps" scope="settings">Steps</string>
-        <string id="EmblemDistance" scope="settings">Distance</string>
-        <string id="EmblemCalories" scope="settings">Calories</string>
-        <string id="EmblemFloorsUp" scope="settings">Floors climbed</string>
-        <string id="EmblemFloorsDown" scope="settings">Floors descended</string>
-        <string id="EmblemIntensity" scope="settings">Intensity minutes this week</string>
-        <string id="EmblemMoveBar" scope="settings">Move bar</string>
-        <string id="EmblemPushes" scope="settings">Wheelchair pushes</string>
-        <string id="EmblemPushDistance" scope="settings">Wheelchair distance</string>
-        <string id="EmblemVo2Run" scope="settings">VO2 max, running</string>
-        <string id="EmblemVo2Bike" scope="settings">VO2 max, cycling</string>
-        <string id="EmblemTraining" scope="settings">Training status</string>
-        <string id="EmblemWeekRun" scope="settings">Weekly run distance</string>
-        <string id="EmblemWeekBike" scope="settings">Weekly bike distance</string>
-        <string id="EmblemGolf" scope="settings">Last golf round</string>
-        <string id="EmblemTime5k" scope="settings">5K race time</string>
-        <string id="EmblemTime10k" scope="settings">10K race time</string>
-        <string id="EmblemTimeHalf" scope="settings">Half marathon time</string>
-        <string id="EmblemTimeFull" scope="settings">Marathon time</string>
-        <string id="EmblemPace5k" scope="settings">5K race pace</string>
-        <string id="EmblemPace10k" scope="settings">10K race pace</string>
-        <string id="EmblemPaceHalf" scope="settings">Half marathon pace</string>
-        <string id="EmblemPaceFull" scope="settings">Marathon pace</string>
-        <string id="EmblemTemperature" scope="settings">Temperature</string>
-        <string id="EmblemHighLow" scope="settings">High and low</string>
-        <string id="EmblemFeelsLike" scope="settings">Feels like</string>
-        <string id="EmblemWatchTemp" scope="settings">Watch sensor temperature</string>
-        <string id="EmblemDay1" scope="settings">High tomorrow</string>
-        <string id="EmblemDay2" scope="settings">High in 2 days</string>
-        <string id="EmblemDay3" scope="settings">High in 3 days</string>
-        <string id="EmblemRainChance" scope="settings">Rain chance</string>
-        <string id="EmblemHumidity" scope="settings">Humidity</string>
-        <string id="EmblemDewPoint" scope="settings">Dew point</string>
-        <string id="EmblemWind" scope="settings">Wind speed</string>
-        <string id="EmblemWindFrom" scope="settings">Wind direction</string>
-        <string id="EmblemCloudCover" scope="settings">Cloud cover</string>
-        <string id="EmblemUv" scope="settings">UV index</string>
-        <string id="EmblemVisibility" scope="settings">Visibility</string>
-        <string id="EmblemSunrise" scope="settings">Sunrise</string>
-        <string id="EmblemSunset" scope="settings">Sunset</string>
-        <string id="EmblemAltitude" scope="settings">Altitude</string>
-        <string id="EmblemPressure" scope="settings">Air pressure</string>
-        <string id="EmblemBattery" scope="settings">Watch battery</string>
-        <string id="EmblemSolar" scope="settings">Solar input</string>
-        <string id="EmblemNotifications" scope="settings">Notifications</string>
-        <string id="EmblemNextEvent" scope="settings">Next calendar event</string>
-        <string id="EmblemDate" scope="settings">Date</string>
-        <string id="EmblemWeekday" scope="settings">Weekday</string>
-        <string id="EmblemAlarms" scope="settings">Alarms</string>
-        <string id="EmblemPhone" scope="settings">Phone connection</string>
-        <string id="EmblemDnd" scope="settings">Do not disturb</string>
-        <string id="EmblemWifi" scope="settings">Wi-Fi</string>
-        <string id="EmblemLte" scope="settings">LTE</string>
-        <string id="EmblemTones" scope="settings">Tones</string>
-        <string id="EmblemVibration" scope="settings">Vibration</string>
-        <string id="EmblemNightMode" scope="settings">Night mode</string>
+        <string id="LeftSpot">Left spot</string>
+        <string id="MiddleSpot">Middle spot</string>
+        <string id="RightSpot">Right spot</string>
+        <string id="EmblemHeart">Heart rate</string>
+        <string id="EmblemBolt">Body Battery</string>
+        <string id="EmblemStress">Stress</string>
+        <string id="EmblemPulseOx">Pulse Ox</string>
+        <string id="EmblemRespiration">Respiration</string>
+        <string id="EmblemSleepScore">Sleep score</string>
+        <string id="EmblemRecovery">Recovery time</string>
+        <string id="EmblemSteps">Steps</string>
+        <string id="EmblemDistance">Distance</string>
+        <string id="EmblemCalories">Calories</string>
+        <string id="EmblemFloorsUp">Floors climbed</string>
+        <string id="EmblemFloorsDown">Floors descended</string>
+        <string id="EmblemIntensity">Intensity minutes this week</string>
+        <string id="EmblemMoveBar">Move bar</string>
+        <string id="EmblemPushes">Wheelchair pushes</string>
+        <string id="EmblemPushDistance">Wheelchair distance</string>
+        <string id="EmblemVo2Run">VO2 max, running</string>
+        <string id="EmblemVo2Bike">VO2 max, cycling</string>
+        <string id="EmblemTraining">Training status</string>
+        <string id="EmblemWeekRun">Weekly run distance</string>
+        <string id="EmblemWeekBike">Weekly bike distance</string>
+        <string id="EmblemGolf">Last golf round</string>
+        <string id="EmblemTime5k">5K race time</string>
+        <string id="EmblemTime10k">10K race time</string>
+        <string id="EmblemTimeHalf">Half marathon time</string>
+        <string id="EmblemTimeFull">Marathon time</string>
+        <string id="EmblemPace5k">5K race pace</string>
+        <string id="EmblemPace10k">10K race pace</string>
+        <string id="EmblemPaceHalf">Half marathon pace</string>
+        <string id="EmblemPaceFull">Marathon pace</string>
+        <string id="EmblemTemperature">Temperature</string>
+        <string id="EmblemHighLow">High and low</string>
+        <string id="EmblemFeelsLike">Feels like</string>
+        <string id="EmblemWatchTemp">Watch sensor temperature</string>
+        <string id="EmblemDay1">High tomorrow</string>
+        <string id="EmblemDay2">High in 2 days</string>
+        <string id="EmblemDay3">High in 3 days</string>
+        <string id="EmblemRainChance">Rain chance</string>
+        <string id="EmblemHumidity">Humidity</string>
+        <string id="EmblemDewPoint">Dew point</string>
+        <string id="EmblemWind">Wind speed</string>
+        <string id="EmblemWindFrom">Wind direction</string>
+        <string id="EmblemCloudCover">Cloud cover</string>
+        <string id="EmblemUv">UV index</string>
+        <string id="EmblemVisibility">Visibility</string>
+        <string id="EmblemSunrise">Sunrise</string>
+        <string id="EmblemSunset">Sunset</string>
+        <string id="EmblemAltitude">Altitude</string>
+        <string id="EmblemPressure">Air pressure</string>
+        <string id="EmblemBattery">Watch battery</string>
+        <string id="EmblemSolar">Solar input</string>
+        <string id="EmblemNotifications">Notifications</string>
+        <string id="EmblemNextEvent">Next calendar event</string>
+        <string id="EmblemDate">Date</string>
+        <string id="EmblemWeekday">Weekday</string>
+        <string id="EmblemAlarms">Alarms</string>
+        <string id="EmblemPhone">Phone connection</string>
+        <string id="EmblemDnd">Do not disturb</string>
+        <string id="EmblemWifi">Wi-Fi</string>
+        <string id="EmblemLte">LTE</string>
+        <string id="EmblemTones">Tones</string>
+        <string id="EmblemVibration">Vibration</string>
+        <string id="EmblemNightMode">Night mode</string>
+        <string id="GroupHealth">Health</string>
+        <string id="GroupActivity">Activity</string>
+        <string id="GroupTraining">Training</string>
+        <string id="GroupWeather">Weather</string>
+        <string id="GroupWatch">Watch</string>
     </strings>
 </resources>

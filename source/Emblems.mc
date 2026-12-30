@@ -139,4 +139,173 @@ module Emblems {
             default: return null;
         }
     }
+
+    // The name shown in the menus on the watch and on the phone.
+    function label(kind as Number) as ResourceId? {
+        switch (kind) {
+            case HEART: return Rez.Strings.EmblemHeart;
+            case BOLT: return Rez.Strings.EmblemBolt;
+            case STRESS: return Rez.Strings.EmblemStress;
+            case PULSE_OX: return Rez.Strings.EmblemPulseOx;
+            case RESPIRATION: return Rez.Strings.EmblemRespiration;
+            case SLEEP_SCORE: return Rez.Strings.EmblemSleepScore;
+            case RECOVERY: return Rez.Strings.EmblemRecovery;
+            case STEPS: return Rez.Strings.EmblemSteps;
+            case DISTANCE: return Rez.Strings.EmblemDistance;
+            case CALORIES: return Rez.Strings.EmblemCalories;
+            case FLOORS_UP: return Rez.Strings.EmblemFloorsUp;
+            case FLOORS_DOWN: return Rez.Strings.EmblemFloorsDown;
+            case INTENSITY: return Rez.Strings.EmblemIntensity;
+            case MOVE_BAR: return Rez.Strings.EmblemMoveBar;
+            case PUSHES: return Rez.Strings.EmblemPushes;
+            case PUSH_DISTANCE: return Rez.Strings.EmblemPushDistance;
+            case VO2_RUN: return Rez.Strings.EmblemVo2Run;
+            case VO2_BIKE: return Rez.Strings.EmblemVo2Bike;
+            case TRAINING: return Rez.Strings.EmblemTraining;
+            case WEEK_RUN: return Rez.Strings.EmblemWeekRun;
+            case WEEK_BIKE: return Rez.Strings.EmblemWeekBike;
+            case GOLF: return Rez.Strings.EmblemGolf;
+            case TIME_5K: return Rez.Strings.EmblemTime5k;
+            case TIME_10K: return Rez.Strings.EmblemTime10k;
+            case TIME_HALF: return Rez.Strings.EmblemTimeHalf;
+            case TIME_FULL: return Rez.Strings.EmblemTimeFull;
+            case PACE_5K: return Rez.Strings.EmblemPace5k;
+            case PACE_10K: return Rez.Strings.EmblemPace10k;
+            case PACE_HALF: return Rez.Strings.EmblemPaceHalf;
+            case PACE_FULL: return Rez.Strings.EmblemPaceFull;
+            case TEMPERATURE: return Rez.Strings.EmblemTemperature;
+            case HIGH_LOW: return Rez.Strings.EmblemHighLow;
+            case FEELS_LIKE: return Rez.Strings.EmblemFeelsLike;
+            case WATCH_TEMP: return Rez.Strings.EmblemWatchTemp;
+            case DAY_1: return Rez.Strings.EmblemDay1;
+            case DAY_2: return Rez.Strings.EmblemDay2;
+            case DAY_3: return Rez.Strings.EmblemDay3;
+            case RAIN_CHANCE: return Rez.Strings.EmblemRainChance;
+            case HUMIDITY: return Rez.Strings.EmblemHumidity;
+            case DEW_POINT: return Rez.Strings.EmblemDewPoint;
+            case WIND: return Rez.Strings.EmblemWind;
+            case WIND_FROM: return Rez.Strings.EmblemWindFrom;
+            case CLOUD_COVER: return Rez.Strings.EmblemCloudCover;
+            case UV: return Rez.Strings.EmblemUv;
+            case VISIBILITY: return Rez.Strings.EmblemVisibility;
+            case SUNRISE: return Rez.Strings.EmblemSunrise;
+            case SUNSET: return Rez.Strings.EmblemSunset;
+            case ALTITUDE: return Rez.Strings.EmblemAltitude;
+            case PRESSURE: return Rez.Strings.EmblemPressure;
+            case BATTERY: return Rez.Strings.EmblemBattery;
+            case SOLAR: return Rez.Strings.EmblemSolar;
+            case NOTIFICATIONS: return Rez.Strings.EmblemNotifications;
+            case NEXT_EVENT: return Rez.Strings.EmblemNextEvent;
+            case DATE: return Rez.Strings.EmblemDate;
+            case WEEKDAY: return Rez.Strings.EmblemWeekday;
+            case ALARMS: return Rez.Strings.EmblemAlarms;
+            case PHONE: return Rez.Strings.EmblemPhone;
+            case DND: return Rez.Strings.EmblemDnd;
+            case WIFI: return Rez.Strings.EmblemWifi;
+            case LTE: return Rez.Strings.EmblemLte;
+            case TONES: return Rez.Strings.EmblemTones;
+            case VIBRATION: return Rez.Strings.EmblemVibration;
+            case NIGHT_MODE: return Rez.Strings.EmblemNightMode;
+            default: return null;
+        }
+    }
+
+    // The menu on the watch shows one group at a time, because 63 names are too many to
+    // scroll through with buttons.
+    enum Group {
+        GROUP_HEALTH,
+        GROUP_ACTIVITY,
+        GROUP_TRAINING,
+        GROUP_WEATHER,
+        GROUP_WATCH
+    }
+    const GROUP_COUNT = 5;
+
+    function groupLabel(group as Number) as ResourceId {
+        switch (group) {
+            case GROUP_HEALTH: return Rez.Strings.GroupHealth;
+            case GROUP_ACTIVITY: return Rez.Strings.GroupActivity;
+            case GROUP_TRAINING: return Rez.Strings.GroupTraining;
+            case GROUP_WEATHER: return Rez.Strings.GroupWeather;
+            default: return Rez.Strings.GroupWatch;
+        }
+    }
+
+    function inGroup(group as Number) as Array<Number> {
+        switch (group) {
+            case GROUP_HEALTH: return [
+                BOLT,
+                HEART,
+                PULSE_OX,
+                RECOVERY,
+                RESPIRATION,
+                SLEEP_SCORE,
+                STRESS
+            ] as Array<Number>;
+            case GROUP_ACTIVITY: return [
+                CALORIES,
+                DISTANCE,
+                FLOORS_UP,
+                FLOORS_DOWN,
+                INTENSITY,
+                MOVE_BAR,
+                STEPS,
+                PUSH_DISTANCE,
+                PUSHES
+            ] as Array<Number>;
+            case GROUP_TRAINING: return [
+                PACE_10K,
+                TIME_10K,
+                PACE_5K,
+                TIME_5K,
+                PACE_HALF,
+                TIME_HALF,
+                GOLF,
+                PACE_FULL,
+                TIME_FULL,
+                TRAINING,
+                VO2_BIKE,
+                VO2_RUN,
+                WEEK_BIKE,
+                WEEK_RUN
+            ] as Array<Number>;
+            case GROUP_WEATHER: return [
+                PRESSURE,
+                ALTITUDE,
+                CLOUD_COVER,
+                DEW_POINT,
+                FEELS_LIKE,
+                HIGH_LOW,
+                DAY_2,
+                DAY_3,
+                DAY_1,
+                HUMIDITY,
+                RAIN_CHANCE,
+                SUNRISE,
+                SUNSET,
+                TEMPERATURE,
+                UV,
+                VISIBILITY,
+                WATCH_TEMP,
+                WIND_FROM,
+                WIND
+            ] as Array<Number>;
+            default: return [
+                ALARMS,
+                DATE,
+                DND,
+                LTE,
+                NEXT_EVENT,
+                NIGHT_MODE,
+                NOTIFICATIONS,
+                PHONE,
+                SOLAR,
+                TONES,
+                VIBRATION,
+                BATTERY,
+                WEEKDAY,
+                WIFI
+            ] as Array<Number>;
+        }
+    }
 }

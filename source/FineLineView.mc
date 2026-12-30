@@ -1,4 +1,3 @@
-import Toybox.Application.Properties;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -56,13 +55,11 @@ class FineLineView extends WatchUi.WatchFace {
         loadSettings();
     }
 
-    // Called at the start, and again when the wearer picks other emblems on their phone.
+    // Called at the start, and again when the wearer picks other emblems, on the watch or on their phone.
     function loadSettings() as Void {
-        _kinds = [
-            EmblemData.kindOr(Properties.getValue("LeftSpot"), Emblems.HEART),
-            EmblemData.kindOr(Properties.getValue("MiddleSpot"), Emblems.STEPS),
-            EmblemData.kindOr(Properties.getValue("RightSpot"), Emblems.BOLT)
-        ] as Array<Number>;
+        for (var i = 0; i < Spots.COUNT; i++) {
+            _kinds[i] = Spots.kind(i);
+        }
         WatchValues.follow(EmblemData.complicationTypes(_kinds), method(:onValueChanged));
         _cachedMinute = -1;
     }

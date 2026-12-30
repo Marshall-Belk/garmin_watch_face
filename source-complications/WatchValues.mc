@@ -6,6 +6,8 @@ import Toybox.Lang;
 // source-no-complications/ instead, because this file doesn't even compile for them.
 module WatchValues {
 
+    const AVAILABLE = true;
+
     var _onChange as Method() as Void or Null = null;
 
     // Asks the watch to report changes to these complication types.

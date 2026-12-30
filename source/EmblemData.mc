@@ -44,6 +44,19 @@ module EmblemData {
         return fallback;
     }
 
+    // The emblems of a group that this watch could ever show. Older watches share no
+    // complications, so offering those would only lead to "--".
+    function offered(group as Number) as Array<Number> {
+        var kinds = Emblems.inGroup(group);
+        var result = [] as Array<Number>;
+        for (var i = 0; i < kinds.size(); i++) {
+            if (WatchValues.AVAILABLE || complicationType(kinds[i]) == null) {
+                result.add(kinds[i]);
+            }
+        }
+        return result;
+    }
+
     function text(kind as Number) as String {
         var type = complicationType(kind);
         if (type != null) {

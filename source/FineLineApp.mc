@@ -17,7 +17,12 @@ class FineLineApp extends Application.AppBase {
         return [view];
     }
 
-    // The wearer changed the emblems in the Garmin Connect or Connect IQ phone app.
+    // The Customize menu that some watches show for a watch face.
+    function getSettingsView() as [Views] or [Views, InputDelegates] or Null {
+        return [new SpotMenu(), new SpotMenuDelegate()];
+    }
+
+    // Called by the watch after a change on the phone, and by our own menu.
     function onSettingsChanged() as Void {
         var view = _view;
         if (view != null) {
