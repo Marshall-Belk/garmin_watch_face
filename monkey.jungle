@@ -7,7 +7,9 @@ project.typecheck = 3
 #
 # There is no default Layout on purpose. A watch with a screen that isn't listed here fails to
 # build, instead of building with the wrong layout.
-base.sourcePath = source
+#
+# tests/ is always included; the compiler drops (:test) code from normal builds.
+base.sourcePath = source;tests
 
 # Full color
 round-466x466.sourcePath = $(base.sourcePath);source-amoled
