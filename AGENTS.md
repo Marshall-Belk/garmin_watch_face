@@ -22,7 +22,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Set weather | `ciqkit sim weather --avail on --cond Rain --temp 9` |
 | Always-on mode, and back | `ciqkit sim display aod`, `ciqkit sim display high` |
 | Picture of several states | `ciqkit sim gallery low-battery full twelve-hour rain snow aod` |
-| Run a test level | `./runtests.cmd quick`, `./runtests.cmd full` (see "Test levels") |
+| Run a test level | `./runtests.cmd quick` (see "Test levels") |
 
 ## Workflow for every change
 
@@ -30,8 +30,8 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 2. **Plan.** Say what will change and why. For a new design, or if it could go more than one
    way, show the options and let Marshall choose before writing code.
 3. **Change one thing at a time**, so a bad result has one possible cause.
-4. **Run the test level the change needs** (see "Test levels"). For a simple change that is
-   `./runtests.cmd quick` and nothing more. Fix errors; never lower the type-check level.
+4. **Run `./runtests.cmd quick`** and nothing larger (see "Test levels"). Fix errors;
+   never lower the type-check level.
 5. **Look at it.** Take an "after" picture in each state the change affects (table below),
    then open the picture and describe what it shows. A successful build says nothing about
    how the face looks.
@@ -44,7 +44,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Always-on drawing | `fr265` with `display aod`: black background, few lit pixels |
 | Weather | `rain`, `snow`, and `--avail off` (weather disappears, nothing else moves) |
 | Text formatting or null handling in `Metrics` | A unit test |
-| `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd full` |
+| `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd quick`, then `./runtests.cmd quick <watch>` for one watch it affects |
 
 ## Simulator pitfalls
 
@@ -61,21 +61,23 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 ## Test levels
 
 `tests/levels.conf` defines the levels and `./runtests.cmd <level>` runs one, in PowerShell
-and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub runs `full` from the
-same file on every push.
+and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the same file.
 
 | Level | What it runs | When |
 | --- | --- | --- |
-| `quick` | Build and unit tests on `fr265` only | Every simple change |
-| `full` | Release build of every watch, unit tests on one watch per screen size | Before a push, or when the change isn't simple |
+| `quick` | Unit tests on `fr265`, `vivoactive5` and `fr55` | **Agents: the only test level you run** |
+| `push` | Unit tests on six watches, one per kind of screen and the largest | GitHub, on every push to a branch |
+| `full` | Release build of every watch, unit tests on one watch per screen size | GitHub, when a branch is merged into main |
 | `look` | Pictures on `fr265` | A visual change |
 | `look-full` | Pictures on one watch per kind of screen | A visual change that affects other screens |
 
-- **A change is simple when `fr265` runs all of it.** Then run only `quick`; don't build or
-  open other watches. It isn't simple if it touches `source-mip/`, `source-mono/`, resources
-  for another screen, `manifest.xml` or `monkey.jungle`, because `fr265` never uses those and
+- **Run `quick` and nothing larger**, unless Marshall asks. GitHub runs the other two, and
+  repeating them here costs time without finding anything new.
+- If you changed something those three watches never use, such as the 64-color code or
+  resources for another screen, also test one watch that does: `./runtests.cmd quick fenix7`. Otherwise
   `quick` would pass whatever you broke.
-- To try one other watch, name it: `./runtests.cmd quick fr55`.
+- After a failure, re-run only the watches that failed, one at a time in the same way.
+- Say in your report which watches you tested and which you left to GitHub.
 - `look` and `look-full` close and reopen the simulator. They only save pictures: open them.
 - Simulator states live in `scenarios.local`. Add one there and name it in a level.
 - New logic comes with a `(:test)` function in `tests/`. Keep reading a sensor and formatting
@@ -97,6 +99,8 @@ same file on every push.
 - Differences between screens belong in `Layout.mc` (`source-amoled/`, `source-mip/`,
   `source-mono/`), not in `if` checks in the view. `monkey.jungle` assigns one to each screen
   size and has no default, so an unlisted size fails to build.
+- `source/Emblems.mc` and `resources/settings/` are generated from `design/emblems.csv`. Never
+  change an emblem's number: watches in use have it saved.
 - Name folders by screen, never by watch. Launcher icon size is the only per-watch difference;
   `launcher-icons/` and the end of `monkey.jungle` handle it.
 - Don't load resources or do slow work on every `onUpdate()`; it runs each second.
