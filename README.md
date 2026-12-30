@@ -37,7 +37,12 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 | --- | --- |
 | `manifest.xml` | Identity, supported watches, permissions |
 | `source/FineLineApp.mc` | Entry point |
-| `source/Metrics.mc` | Reads sensors, returns text |
+| `source/Metrics.mc` | Reads the time, date, weather and main sensors, returns text |
+| `source/EmblemData.mc` | Reads the value for each emblem, returns text |
+| `source/Emblems.mc`, `resources/settings/` | Generated: the emblem list and the phone settings menu |
+| `source/Battery.mc` | Which battery level gets which color |
+| `source-complications/`, `source-no-complications/` | Values only newer watches share, and a stand-in for older ones |
+| `design/emblems.csv` | Every emblem: its saved number, picture and menu label |
 | `source/FineLineView.mc` | Draws the screen |
 | `monkey.jungle` | Which screen gets which layout and launcher icon |
 | `source-amoled/`, `source-mip/`, `source-mono/` | `Layout.mc`: colors and positions for each kind of screen |
@@ -46,7 +51,7 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 | `tests/` | Unit tests, and `levels.conf`: which tests and watches make up each level |
 | `scenarios.local` | Simulator states used for pictures, such as low battery or rain |
 | `runtests.cmd`, `tools/runtests.ps1` | Runs a test level |
-| `.github/workflows/test.yml` | Runs the `full` level on GitHub on every push |
+| `.github/workflows/test.yml` | Runs `push` on GitHub for a push, and `full` for a merge into main |
 | `resources/` | What every watch shares: the app name |
 | `design/`, `tools/build_assets.py` | Artwork, and the script that turns it into those resources |
 
@@ -64,15 +69,23 @@ Optional: to test through the store privately first, upload it as a *Beta App*. 
 
 **Slow data is cached.** The screen redraws every second while you look at it. Body Battery and weather barely change, so they are read once a minute to save battery.
 
-**It asks for one permission.** `SensorHistory`, for Body Battery. Permissions are shown at install, so fewer is better.
+**The wearer picks the emblems.** 63 kinds of data can't share one screen, so each of the three spots shows any one of them, chosen in the Garmin phone app. Only the chosen pictures are loaded, so a long list costs almost no memory. A kind that a watch can't measure shows `--`.
 
-**Tests come in levels.** `runtests quick` checks only the Forerunner 265 and is meant for every small change. `runtests full` checks all watches. GitHub runs the same `full` level, because a pipeline with its own list slowly drifts from what you run yourself. Both read `tests/levels.conf`. Pictures are separate levels: a person has to judge them, so they can't pass or fail on GitHub.
+**One table defines the emblems.** The number saved on a watch, the picture and the menu label have to agree. `tools/build_assets.py` writes all three from `design/emblems.csv`, so they can't drift apart. Never reuse or change a number: watches in use have it saved.
+
+**The battery color has three steps, not a gradient.** Green from 20%, yellow from 11 to 19%, red from 0 to 10%. A color that shifts a little each percent is hard to read at a glance, and 8-color screens can't show one. The ranges are in `Battery`, and each `Layout` supplies the shades its screen can show. The fill has a minimum width, because at 5% an exact one would be too thin to see its color.
+
+**It asks for two permissions.** `SensorHistory`, for Body Battery, stress, Pulse Ox and the watch's temperature. `ComplicationSubscriber`, for sleep score, the next calendar event and the training values. Permissions are shown at install, so fewer is better.
+
+**Tests come in three sizes.** The more a mistake would cost, the more is checked. `runtests quick` runs while working, on the Forerunner 265, vívoactive 5 and Forerunner 55: the owner's watch and two best sellers. A push to a branch runs `push` on GitHub, which adds the other kinds of screen. A merge into main runs `full`, which builds every watch. All read `tests/levels.conf`, because a pipeline with its own list slowly drifts from what you run yourself. Pictures are separate levels: a person has to judge them, so they can't pass or fail on GitHub.
 
 **GitHub never gets the signing key.** The compiler needs a signature, but only the store checks whose it is, so test builds there use a throwaway key.
 
 ## Changing things
 
 - Colors and positions: `Layout.mc` in `source-amoled/`, `source-mip/` or `source-mono/`
+- An emblem: add its SVG to `design/icons/` and a row with a new number to `design/emblems.csv`, run `tools/build_assets.py`, then add its value to `source/EmblemData.mc`.
+- An older watch (before Connect IQ 4.2): also list it under `source-no-complications` in `monkey.jungle`. The build fails until you do.
 - Icons: edit `design/icons/*.svg` or `design/launcher_icon.svg`, then run `tools/build_assets.py`
 - A new watch with a listed screen size: add it to `manifest.xml` and build. If the build warns about the launcher icon size, add a line to the end of `monkey.jungle`.
 - A new screen size: add it to `SCREENS` in the script and run the script for that size, then give it a layout in `monkey.jungle` and add the watch to `manifest.xml`.

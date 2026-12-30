@@ -5,7 +5,7 @@ Only needed if you change the artwork or add a screen size. Setup:
     python tools/build_assets.py                      # every size
     python tools/build_assets.py round-416x416        # only the sizes you name
 """
-import base64, io, os, sys
+import base64, csv, io, os, sys
 from pathlib import Path
 from PIL import Image, ImageOps
 from playwright.sync_api import sync_playwright
@@ -14,21 +14,26 @@ ROOT = Path(__file__).resolve().parent.parent
 FONT = base64.b64encode((ROOT / "design/Fredoka.woff2").read_bytes()).decode()
 DIGITS = "0123456789"
 LETTERS = DIGITS + " ,-°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+# Everything a number under an emblem can contain. Values with other letters use
+# the date font. "tiny" is for whatever is still too long, so it has all characters.
+VALUES = DIGITS + ",.:-+/%°h()"
 # id: (characters, size, line height, letter spacing, outline width), in 416 px units.
 FONTS = {
     "time":  (DIGITS + ":", 142, 150, 3, 5),
     "date":  (LETTERS, 24, 28, 0.5, 0),
-    "value": (DIGITS + ",-", 26, 30, 0, 0),
-    "small": (DIGITS + "%", 20, 24, 0, 0),
+    "value": (VALUES, 26, 30, 0, 0),
+    "small": (VALUES, 20, 24, 0, 0),
+    "tiny": (LETTERS + ".:+/%()", 18, 22, 0, 0),
 }
 # For screens under 300 px. Small text is larger relative to the screen, to stay readable.
 LARGE_TEXT = {
     "time":  FONTS["time"],
     "date":  (LETTERS, 34, 40, 1, 0),
-    "value": (DIGITS + ",-", 38, 44, 1, 0),
-    "small": (DIGITS + "%", 34, 40, 1, 0),
+    "value": (VALUES, 38, 44, 1, 0),
+    "small": (VALUES, 34, 40, 1, 0),
+    "tiny": (LETTERS + ".:+/%()", 24, 28, 0.5, 0),
 }
-ICONS = {"heart": 46, "steps": 46, "bolt": 46}
+EMBLEM = 46  # size of a data emblem; the wx_ ones are weather and use the style's own size
 CREAM = "#FBF5E6"
 # How to draw for each kind of screen. The sizes must match that kind's Layout.mc.
 #   fonts:   which table above
@@ -40,12 +45,15 @@ CREAM = "#FBF5E6"
 FULL_COLOR = dict(fonts=FONTS, weather=34, colors=None, levels=1, paper=None)
 MIP64 = dict(fonts=LARGE_TEXT, weather=40, levels=85, paper=((255, 255, 170), 5), colors={
     "#EF3E42": "#FF0000", "#5AA9F0": "#55AAFF", "#FFCB3D": "#FFAA00", "#FF9F45": "#FFAA55",
+    "#6CC47A": "#55AA55", "#B79AF0": "#AA55FF", "#F7A3A8": "#FFAAAA", "#5CC9BD": "#55AAAA", "#CFC9BC": "#AAAAAA",
     "#111111": "#000000", CREAM: "#FFFFFF"})
 MIP8 = dict(fonts=LARGE_TEXT, weather=40, levels=255, paper=((255, 255, 0), 8), colors={
     "#EF3E42": "#FF0000", "#5AA9F0": "#00FFFF", "#FFCB3D": "#FFFF00", "#FF9F45": "#FFFF00",
+    "#6CC47A": "#00FF00", "#B79AF0": "#FF00FF", "#F7A3A8": "#FF00FF", "#5CC9BD": "#00FFFF", "#CFC9BC": "#FFFFFF",
     "#111111": "#000000", CREAM: "#FFFFFF"})
 MONO = dict(fonts=LARGE_TEXT, weather=40, levels=255, paper=None, colors={
     "#EF3E42": "#FFFFFF", "#5AA9F0": "#FFFFFF", "#FFCB3D": "#FFFFFF", "#FF9F45": "#FFFFFF",
+    "#6CC47A": "#FFFFFF", "#B79AF0": "#FFFFFF", "#F7A3A8": "#FFFFFF", "#5CC9BD": "#FFFFFF", "#CFC9BC": "#FFFFFF",
     "#111111": "#000000", CREAM: "#FFFFFF"})
 # Every supported screen: (kind, launcher icon size most of its watches use). The key is the
 # folder suffix Garmin's compiler matches, so a new watch with a listed screen needs nothing.
@@ -89,10 +97,10 @@ def paper_tile(color, n):
 
 def shoot(page, html, w, h, clear=False):
     page.set_viewport_size({"width": w, "height": h})
-    page.set_content(f"""<style>@font-face{{font-family:F;font-weight:300 700;
-      src:url(data:font/woff2;base64,{FONT})}}*{{margin:0}}body{{font:500 20px F}}
+    page.set_content(f"""<style>@font-face{{font-family:Fredoka;font-weight:300 700;
+      src:url(data:font/woff2;base64,{FONT})}}*{{margin:0}}body{{font:500 20px Fredoka}}
       svg{{display:block}}</style>{html}""")
-    page.evaluate("document.fonts.load('500 20px F').then(()=>document.fonts.ready)")
+    page.evaluate("document.fonts.load('500 20px Fredoka').then(()=>document.fonts.ready)")
     return Image.open(io.BytesIO(page.screenshot(omit_background=clear)))
 
 
@@ -195,7 +203,7 @@ def build_screen(page, name, style, launcher):
         bitmap_font(page, fonts, font, spec, k, crisp)
     names = [f.stem for f in sorted((ROOT / "design/icons").glob("*.svg"))]
     for icon in names:
-        px = round(ICONS.get(icon, style["weather"]) * k)
+        px = round((style["weather"] if icon.startswith("wx_") else EMBLEM) * k)
         svg = (ROOT / f"design/icons/{icon}.svg").read_text()
         draw_icon(page, svg, px, style).save(drawables / f"{icon}.png", optimize=True)
     if style["paper"]:
@@ -209,11 +217,56 @@ def build_screen(page, name, style, launcher):
     write_launcher(page, drawables, launcher, style)
 
 
+def write_emblem_code():
+    """The lookup code and the settings menu, from design/emblems.csv.
+
+    The number saved on a wearer's watch, the picture and the menu label must agree. Writing
+    all three from one table means they can't drift apart.
+    """
+    rows = list(csv.DictReader((ROOT / "design/emblems.csv").open(encoding="utf-8")))
+    note = "Generated by tools/build_assets.py from design/emblems.csv. Don't edit."
+    camel = lambda n: "".join(w.capitalize() for w in n.split("_"))
+    (ROOT / "source/Emblems.mc").write_text(f"""import Toybox.Lang;
+
+// {note}
+module Emblems {{
+
+    // The number is what a wearer's watch stores, so it must never change meaning.
+    enum Kind {{
+""" + ",\n".join(f"        {r['icon'].upper()} = {r['number']}" for r in rows) + """
+    }
+
+    // Null for a number that is not an emblem.
+    function picture(kind as Number) as ResourceId? {
+        switch (kind) {
+""" + "".join(f"            case {r['icon'].upper()}: return Rez.Drawables.{camel(r['icon'])};\n" for r in rows) + """            default: return null;
+        }
+    }
+}
+""", newline="\n")
+    folder = ROOT / "resources/settings"
+    folder.mkdir(parents=True, exist_ok=True)
+    spots = [("Left", "heart"), ("Middle", "steps"), ("Right", "bolt")]
+    number = {r["icon"]: r["number"] for r in rows}
+    menu = "".join(f'            <listEntry value="{r["number"]}">@Strings.Emblem{camel(r["icon"])}</listEntry>\n'
+                   for r in sorted(rows, key=lambda r: r["label"].lower()))
+    (folder / "settings.xml").write_text(f"<resources>\n    <!-- {note} -->\n    <properties>\n" + "".join(
+        f'        <property id="{s}Spot" type="number">{number[d]}</property>\n' for s, d in spots)
+        + "    </properties>\n    <settings>\n" + "".join(
+        f'        <setting propertyKey="@Properties.{s}Spot" title="@Strings.{s}Spot">\n'
+        f'            <settingConfig type="list">\n{menu}            </settingConfig>\n        </setting>\n'
+        for s, _ in spots) + "    </settings>\n    <strings>\n" + "".join(
+        f'        <string id="{s}Spot" scope="settings">{s} spot</string>\n' for s, _ in spots) + "".join(
+        f'        <string id="Emblem{camel(r["icon"])}" scope="settings">{r["label"]}</string>\n' for r in rows)
+        + "    </strings>\n</resources>\n", newline="\n")
+
+
 def main():
     wanted = sys.argv[1:] or [*SCREENS, "launcher-icons"]
     unknown = set(wanted) - {*SCREENS, "launcher-icons"}
     if unknown:
         sys.exit(f"Unknown screen: {', '.join(sorted(unknown))}. Known: {', '.join(SCREENS)}, launcher-icons")
+    write_emblem_code()
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
         page = browser.new_page()

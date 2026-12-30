@@ -1,3 +1,4 @@
+import Toybox.Application.Properties;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -22,9 +23,15 @@ class FineLineView extends WatchUi.WatchFace {
     private var _dateFont as FontType;
     private var _valueFont as FontType;
     private var _smallFont as FontType;
-    private var _heart as BitmapType;
-    private var _steps as BitmapType;
-    private var _bolt as BitmapType;
+    private var _numberFonts as Array<FontType>;
+    private var _wordFonts as Array<FontType>;
+
+    // The three data spots, left to right: which emblem, its picture and its value. Only the
+    // chosen pictures are in memory, so more emblems to choose from cost nothing here.
+    private var _kinds as Array<Number> = [Emblems.HEART, Emblems.STEPS, Emblems.BOLT] as Array<Number>;
+    private var _pictureIds as Array<ResourceId?> = [null, null, null] as Array<ResourceId?>;
+    private var _pictures as Array<BitmapType?> = [null, null, null] as Array<BitmapType?>;
+    private var _values as Array<String> = ["", "", ""] as Array<String>;
 
     private var _size as Number = 416;
     private var _left as Number = 0;
@@ -34,7 +41,6 @@ class FineLineView extends WatchUi.WatchFace {
     // The screen redraws every second while you look at it, but these change slowly
     // and cost more to read, so they are refreshed once a minute.
     private var _cachedMinute as Number = -1;
-    private var _bodyBattery as String = Metrics.NO_DATA;
     private var _temperature as String? = null;
     private var _weatherIcon as BitmapType? = null;
 
@@ -44,9 +50,26 @@ class FineLineView extends WatchUi.WatchFace {
         _dateFont = WatchUi.loadResource(Rez.Fonts.DateFont) as FontType;
         _valueFont = WatchUi.loadResource(Rez.Fonts.ValueFont) as FontType;
         _smallFont = WatchUi.loadResource(Rez.Fonts.SmallFont) as FontType;
-        _heart = WatchUi.loadResource(Rez.Drawables.Heart) as BitmapType;
-        _steps = WatchUi.loadResource(Rez.Drawables.Steps) as BitmapType;
-        _bolt = WatchUi.loadResource(Rez.Drawables.Bolt) as BitmapType;
+        var tiny = WatchUi.loadResource(Rez.Fonts.TinyFont) as FontType;
+        _numberFonts = [_valueFont, _smallFont, tiny] as Array<FontType>;
+        _wordFonts = [_dateFont, tiny] as Array<FontType>;
+        loadSettings();
+    }
+
+    // Called at the start, and again when the wearer picks other emblems on their phone.
+    function loadSettings() as Void {
+        _kinds = [
+            EmblemData.kindOr(Properties.getValue("LeftSpot"), Emblems.HEART),
+            EmblemData.kindOr(Properties.getValue("MiddleSpot"), Emblems.STEPS),
+            EmblemData.kindOr(Properties.getValue("RightSpot"), Emblems.BOLT)
+        ] as Array<Number>;
+        WatchValues.follow(EmblemData.complicationTypes(_kinds), method(:onValueChanged));
+        _cachedMinute = -1;
+    }
+
+    // The watch has a new value for a followed emblem. Read it at the next redraw.
+    function onValueChanged() as Void {
+        _cachedMinute = -1;
     }
 
     function onLayout(dc as Dc) as Void {
@@ -76,6 +99,7 @@ class FineLineView extends WatchUi.WatchFace {
             drawAlwaysOn(dc);
         } else {
             refreshSlowMetrics();
+            refreshLiveValues();
             drawFull(dc);
         }
     }
@@ -87,9 +111,9 @@ class FineLineView extends WatchUi.WatchFace {
         drawWeather(dc);
         centered(dc, Layout.DATE_X, Layout.DATE_Y, _dateFont, Metrics.dateText());
         centered(dc, 208, Layout.TIME_Y, _timeFont, Metrics.timeText());
-        drawHeartRate(dc);
-        drawMetric(dc, atX(Layout.STEPS_X), atY(Layout.METRICS_Y), _steps, Metrics.stepsText());
-        drawMetric(dc, atX(Layout.BODY_X), atY(Layout.METRICS_Y), _bolt, _bodyBattery);
+        drawLeftSpot(dc);
+        drawSpot(dc, atX(Layout.MIDDLE_X), atY(Layout.SPOTS_Y), 1);
+        drawSpot(dc, atX(Layout.RIGHT_X), atY(Layout.SPOTS_Y), 2);
         drawWatchBattery(dc);
     }
 
@@ -106,21 +130,27 @@ class FineLineView extends WatchUi.WatchFace {
     }
 
     // Moves into the round window on watches that have one.
-    private function drawHeartRate(dc as Dc) as Void {
-        var x = atX(Layout.HEART_X);
-        var y = atY(Layout.HEART_Y);
+    private function drawLeftSpot(dc as Dc) as Void {
+        var x = atX(Layout.LEFT_X);
+        var y = atY(Layout.LEFT_Y);
         var window = Layout.windowCenter();
         if (window != null) {
             x = window[0];
             y = window[1] - px(Layout.VALUE_DROP);
         }
-        drawMetric(dc, x, y, _heart, Metrics.heartRateText());
+        drawSpot(dc, x, y, 0);
     }
 
     // Takes screen pixels, not design units, because the window's position is in pixels.
-    private function drawMetric(dc as Dc, x as Number, y as Number, icon as BitmapType, text as String) as Void {
-        dc.drawBitmap(x - px(Layout.ICON_SIZE) / 2, y, icon);
-        dc.drawText(x, y + px(Layout.VALUE_DROP), _valueFont, text, Graphics.TEXT_JUSTIFY_CENTER);
+    private function drawSpot(dc as Dc, x as Number, y as Number, spot as Number) as Void {
+        var picture = _pictures[spot];
+        if (picture != null) {
+            dc.drawBitmap(x - px(Layout.ICON_SIZE) / 2, y, picture);
+        }
+        var width = px(Layout.SPOT_WIDTH);
+        var font = SpotText.font(dc, _values[spot], width, _numberFonts, _wordFonts);
+        var text = SpotText.fit(dc, _values[spot], width, font);
+        dc.drawText(x, y + px(Layout.VALUE_DROP), font, text, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Left out entirely when there is no forecast, for example with no phone nearby.
@@ -146,13 +176,21 @@ class FineLineView extends WatchUi.WatchFace {
         var x = atX(208) - (textOffset + dc.getTextWidthInPixels(text, _smallFont)) / 2;
         var y = atY(Layout.BATTERY_Y);
 
-        dc.setColor(Layout.GREEN, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x + 1, y + 1, (width - 2) * level / 100, height - 2);
+        dc.setColor(Battery.color(level), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x + 1, y + 1, Battery.fill(level, width - 2, px(6)), height - 2);
         dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(Layout.PEN);
         dc.drawRoundedRectangle(x, y, width, height, px(4));
         dc.drawLine(x + width + px(4), y + height / 3, x + width + px(4), y + height - height / 3);
         dc.drawText(x + textOffset, atY(Layout.BATTERY_TEXT_Y), _smallFont, text, Graphics.TEXT_JUSTIFY_LEFT);
+    }
+
+    private function refreshLiveValues() as Void {
+        for (var i = 0; i < _kinds.size(); i++) {
+            if (EmblemData.isLive(_kinds[i])) {
+                _values[i] = EmblemData.text(_kinds[i]);
+            }
+        }
     }
 
     private function refreshSlowMetrics() as Void {
@@ -161,7 +199,14 @@ class FineLineView extends WatchUi.WatchFace {
             return;
         }
         _cachedMinute = minute;
-        _bodyBattery = Metrics.bodyBatteryText();
+        for (var i = 0; i < _kinds.size(); i++) {
+            _values[i] = EmblemData.text(_kinds[i]);
+            var id = EmblemData.picture(_kinds[i]);
+            if (id != _pictureIds[i]) {
+                _pictureIds[i] = id;
+                _pictures[i] = WatchUi.loadResource(id) as BitmapType;
+            }
+        }
         _temperature = null;
         _weatherIcon = null;
         var now = Weather.getCurrentConditions();

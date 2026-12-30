@@ -7,6 +7,7 @@
 # Fahrenheit only when it runs after face-fahrenheit.
 
 face-low-24h:       battery=8 charging=off time=24 units=metric
+face-battery-15:    battery=15 charging=off time=24 units=metric
 face-full-12h:      battery=100 charging=off time=12 units=metric
 face-fahrenheit:    battery=72 charging=off time=12 units=statute
 face-rain:          ui:weather --avail on --cond Rain --temp 9

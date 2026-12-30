@@ -6,6 +6,8 @@ module Layout {
     const BACKGROUND = 0xFBF5E6;
     const INK = 0x111111;
     const GREEN = 0x6CC47A;
+    const YELLOW = 0xFFCB3D;
+    const RED = 0xEF3E42;
     const PEN = 2;
 
     const WEATHER_X = 208;
@@ -19,12 +21,14 @@ module Layout {
     const ICON_SIZE = 46;
     const WEATHER_SIZE = 34;
 
-    // Each metric is an icon with its value below.
-    const HEART_X = 108;
-    const HEART_Y = 254;
-    const STEPS_X = 208;
-    const BODY_X = 308;
-    const METRICS_Y = 254;
+    // The three data spots. Each is an emblem with its value below.
+    const LEFT_X = 108;
+    const LEFT_Y = 254;
+    const MIDDLE_X = 208;
+    const RIGHT_X = 308;
+    const SPOTS_Y = 254;
+    // The widest a value can be before it crowds the next spot.
+    const SPOT_WIDTH = 96;
     const VALUE_DROP = 50;
 
     const BATTERY_Y = 354;

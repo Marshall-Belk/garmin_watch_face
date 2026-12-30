@@ -113,74 +113,105 @@ module Metrics {
         return Math.round(degrees).toNumber() + "°";
     }
 
-    // Garmin has 54 weather conditions; eight icons cover them.
+    // Garmin has 54 weather conditions; 21 emblems cover them.
     function weatherIcon(now as Weather.CurrentConditions) as ResourceId {
-        var condition = now.condition;
+        return conditionIcon(now.condition, isNight(now));
+    }
+
+    function conditionIcon(condition as Number?, night as Boolean) as ResourceId {
         if (condition == null) {
-            return Rez.Drawables.WxCloud;
+            return Rez.Drawables.WxUnknown;
         }
         switch (condition) {
             case Weather.CONDITION_CLEAR:
             case Weather.CONDITION_MOSTLY_CLEAR:
             case Weather.CONDITION_FAIR:
-                return isNight(now) ? Rez.Drawables.WxMoon : Rez.Drawables.WxSun;
+                return night ? Rez.Drawables.WxMoon : Rez.Drawables.WxSun;
 
             case Weather.CONDITION_PARTLY_CLEAR:
             case Weather.CONDITION_PARTLY_CLOUDY:
             case Weather.CONDITION_THIN_CLOUDS:
-                return isNight(now) ? Rez.Drawables.WxMoon : Rez.Drawables.WxPartly;
+                return night ? Rez.Drawables.WxMoon : Rez.Drawables.WxPartly;
 
-            case Weather.CONDITION_RAIN:
             case Weather.CONDITION_SCATTERED_SHOWERS:
-            case Weather.CONDITION_UNKNOWN_PRECIPITATION:
-            case Weather.CONDITION_LIGHT_RAIN:
-            case Weather.CONDITION_HEAVY_RAIN:
             case Weather.CONDITION_LIGHT_SHOWERS:
             case Weather.CONDITION_SHOWERS:
             case Weather.CONDITION_HEAVY_SHOWERS:
             case Weather.CONDITION_CHANCE_OF_SHOWERS:
+                return Rez.Drawables.WxShowers;
+
+            case Weather.CONDITION_LIGHT_RAIN:
             case Weather.CONDITION_DRIZZLE:
             case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN:
+                return Rez.Drawables.WxLightRain;
+
+            case Weather.CONDITION_RAIN:
+            case Weather.CONDITION_UNKNOWN_PRECIPITATION:
             case Weather.CONDITION_FREEZING_RAIN:
                 return Rez.Drawables.WxRain;
 
+            case Weather.CONDITION_HEAVY_RAIN:
+                return Rez.Drawables.WxHeavyRain;
+
             case Weather.CONDITION_SNOW:
-            case Weather.CONDITION_WINTRY_MIX:
-            case Weather.CONDITION_HAIL:
             case Weather.CONDITION_LIGHT_SNOW:
             case Weather.CONDITION_HEAVY_SNOW:
+            case Weather.CONDITION_CHANCE_OF_SNOW:
+            case Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW:
+            case Weather.CONDITION_FLURRIES:
+                return Rez.Drawables.WxSnow;
+
+            case Weather.CONDITION_WINTRY_MIX:
             case Weather.CONDITION_LIGHT_RAIN_SNOW:
             case Weather.CONDITION_HEAVY_RAIN_SNOW:
             case Weather.CONDITION_RAIN_SNOW:
-            case Weather.CONDITION_ICE:
-            case Weather.CONDITION_CHANCE_OF_SNOW:
             case Weather.CONDITION_CHANCE_OF_RAIN_SNOW:
-            case Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW:
             case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN_SNOW:
-            case Weather.CONDITION_FLURRIES:
             case Weather.CONDITION_SLEET:
+                return Rez.Drawables.WxWintryMix;
+
+            case Weather.CONDITION_HAIL:
+                return Rez.Drawables.WxHail;
+
+            case Weather.CONDITION_ICE:
             case Weather.CONDITION_ICE_SNOW:
-                return Rez.Drawables.WxSnow;
+                return Rez.Drawables.WxIce;
 
             case Weather.CONDITION_THUNDERSTORMS:
             case Weather.CONDITION_SCATTERED_THUNDERSTORMS:
             case Weather.CONDITION_CHANCE_OF_THUNDERSTORMS:
-            case Weather.CONDITION_TORNADO:
-            case Weather.CONDITION_SQUALL:
-            case Weather.CONDITION_HURRICANE:
-            case Weather.CONDITION_TROPICAL_STORM:
                 return Rez.Drawables.WxStorm;
 
+            case Weather.CONDITION_TORNADO:
+                return Rez.Drawables.WxTornado;
+
+            case Weather.CONDITION_HURRICANE:
+            case Weather.CONDITION_TROPICAL_STORM:
+                return Rez.Drawables.WxHurricane;
+
+            case Weather.CONDITION_WINDY:
+            case Weather.CONDITION_SQUALL:
+                return Rez.Drawables.WxWindy;
+
             case Weather.CONDITION_FOG:
-            case Weather.CONDITION_HAZY:
             case Weather.CONDITION_MIST:
+                return Rez.Drawables.WxFog;
+
+            case Weather.CONDITION_HAZY:
+            case Weather.CONDITION_HAZE:
+                return Rez.Drawables.WxHaze;
+
             case Weather.CONDITION_DUST:
-            case Weather.CONDITION_SMOKE:
             case Weather.CONDITION_SAND:
             case Weather.CONDITION_SANDSTORM:
+                return Rez.Drawables.WxDust;
+
+            case Weather.CONDITION_SMOKE:
             case Weather.CONDITION_VOLCANIC_ASH:
-            case Weather.CONDITION_HAZE:
-                return Rez.Drawables.WxFog;
+                return Rez.Drawables.WxSmoke;
+
+            case Weather.CONDITION_UNKNOWN:
+                return Rez.Drawables.WxUnknown;
 
             default:
                 return Rez.Drawables.WxCloud;
