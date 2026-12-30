@@ -2,9 +2,9 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// The Customize menu on the watch: pick a spot, then a group, then an emblem. Garmin's own
-// Menu2 draws the lists, so they look and scroll the way each watch's menus do, with buttons
-// or touch.
+// The Customize menu on the watch: pick a spot, then a group, then an emblem, or change the
+// color theme. Garmin's own Menu2 draws the lists, so they look and scroll the way each
+// watch's menus do, with buttons or touch.
 
 // The first menu. Each spot shows what it holds now.
 class SpotMenu extends WatchUi.Menu2 {
@@ -14,6 +14,10 @@ class SpotMenu extends WatchUi.Menu2 {
         var names = [Rez.Strings.LeftSpot, Rez.Strings.MiddleSpot, Rez.Strings.RightSpot] as Array<ResourceId>;
         for (var spot = 0; spot < Spots.COUNT; spot++) {
             addItem(new WatchUi.MenuItem(names[spot], Emblems.label(Spots.kind(spot)), spot, null));
+        }
+        // Black-and-white watches have only one look.
+        if (ThemeColors.NUMBERS.size() > 1) {
+            addItem(new WatchUi.MenuItem(Rez.Strings.Theme, ThemeColors.label(Themes.chosen()), :theme, null));
         }
     }
 }
@@ -25,6 +29,15 @@ class SpotMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as MenuItem) as Void {
+        if (item.getId() == :theme) {
+            // Each press shows the next theme's name. No separate list for so few.
+            var theme = Themes.next(Themes.chosen());
+            Themes.save(theme);
+            item.setSubLabel(ThemeColors.label(theme));
+            // The watch only reports changes made on the phone, so tell the face ourselves.
+            (Application.getApp() as FineLineApp).onSettingsChanged();
+            return;
+        }
         var menu = new WatchUi.Menu2({ :title => item.getLabel() });
         for (var group = 0; group < Emblems.GROUP_COUNT; group++) {
             // Older watches can't show any training value, so they don't get that group.

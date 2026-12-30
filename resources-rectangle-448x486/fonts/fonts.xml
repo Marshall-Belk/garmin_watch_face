@@ -4,4 +4,5 @@
     <font id="ValueFont" filename="value.fnt" antialias="true" />
     <font id="SmallFont" filename="small.fnt" antialias="true" />
     <font id="TinyFont" filename="tiny.fnt" antialias="true" />
+    <font id="FillFont" filename="fill.fnt" antialias="true" />
 </fonts>

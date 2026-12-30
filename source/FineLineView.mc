@@ -22,6 +22,10 @@ class FineLineView extends WatchUi.WatchFace {
     private var _dateFont as FontType;
     private var _valueFont as FontType;
     private var _smallFont as FontType;
+    // Only loaded for a theme that colors the digits, to save memory on the others.
+    private var _fillFont as FontType? = null;
+    private var _digitColors as Array<Number>? = null;
+    private var _theme as Number = 0;
     private var _numberFonts as Array<FontType>;
     private var _wordFonts as Array<FontType>;
 
@@ -60,6 +64,10 @@ class FineLineView extends WatchUi.WatchFace {
         for (var i = 0; i < Spots.COUNT; i++) {
             _kinds[i] = Spots.kind(i);
         }
+        _theme = Themes.chosen();
+        _digitColors = ThemeColors.digits(_theme);
+        var fill = _digitColors == null ? null : ThemeColors.fillFont();
+        _fillFont = fill == null ? null : WatchUi.loadResource(fill) as FontType;
         WatchValues.follow(EmblemData.complicationTypes(_kinds), method(:onValueChanged));
         _cachedMinute = -1;
     }
@@ -107,11 +115,27 @@ class FineLineView extends WatchUi.WatchFace {
 
         drawWeather(dc);
         centered(dc, Layout.DATE_X, Layout.DATE_Y, _dateFont, Metrics.dateText());
-        centered(dc, 208, Layout.TIME_Y, _timeFont, Metrics.timeText());
+        drawTime(dc, Metrics.timeText());
         drawLeftSpot(dc);
         drawSpot(dc, atX(Layout.MIDDLE_X), atY(Layout.SPOTS_Y), 1);
         drawSpot(dc, atX(Layout.RIGHT_X), atY(Layout.SPOTS_Y), 2);
         drawWatchBattery(dc);
+    }
+
+    // A theme's colors go down first, one character at a time, and the outline on top.
+    private function drawTime(dc as Dc, text as String) as Void {
+        var colors = _digitColors;
+        var font = _fillFont;
+        if (colors != null && font != null) {
+            var left = atX(208) - dc.getTextWidthInPixels(text, _timeFont) / 2;
+            for (var i = 0; i < text.length(); i++) {
+                var x = left + dc.getTextWidthInPixels(text.substring(0, i) as String, _timeFont);
+                dc.setColor(Themes.digitColor(colors, i, text.length()), Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x, atY(Layout.TIME_Y), font, text.substring(i, i + 1) as String, Graphics.TEXT_JUSTIFY_LEFT);
+            }
+            dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
+        }
+        centered(dc, 208, Layout.TIME_Y, _timeFont, text);
     }
 
     // Garmin allows under 10% of the screen's light here, which rules out the cream
@@ -198,7 +222,10 @@ class FineLineView extends WatchUi.WatchFace {
         _cachedMinute = minute;
         for (var i = 0; i < _kinds.size(); i++) {
             _values[i] = EmblemData.text(_kinds[i]);
-            var id = EmblemData.picture(_kinds[i]);
+            var id = ThemeColors.picture(_theme, _kinds[i]);
+            if (id == null) {
+                id = EmblemData.picture(_kinds[i]);
+            }
             if (id != _pictureIds[i]) {
                 _pictureIds[i] = id;
                 _pictures[i] = WatchUi.loadResource(id) as BitmapType;

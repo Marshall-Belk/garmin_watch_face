@@ -86,4 +86,7 @@
     <bitmap id="WxUnknown" filename="wx_unknown.png" dithering="none" />
     <bitmap id="WxWindy" filename="wx_windy.png" dithering="none" />
     <bitmap id="WxWintryMix" filename="wx_wintry_mix.png" dithering="none" />
+    <bitmap id="HeartSorbet" filename="heart_sorbet.png" dithering="none" />
+    <bitmap id="StepsSorbet" filename="steps_sorbet.png" dithering="none" />
+    <bitmap id="BoltSorbet" filename="bolt_sorbet.png" dithering="none" />
 </drawables>
