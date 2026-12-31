@@ -44,7 +44,21 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Always-on drawing | `fr265` with `display aod`: black background, few lit pixels |
 | Weather | `rain`, `snow`, and `--avail off` (weather disappears, nothing else moves) |
 | Text formatting or null handling in `Metrics` | A unit test |
+| Icons (`design/icons/`) or themes (`design/themes.csv`) | The design page too, see below |
 | `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd quick`, then `./runtests.cmd quick <watch>` for one watch it affects |
+
+## Keep the design page current
+
+Marshall's [Fine Line Watch Face](https://claude.ai/artifact/DgoxvnWW25AMz9UYsfyYf2) design page
+shows every icon and theme. Update it in the same task as any change to them:
+
+1. Read its `project/` files with the claude-artifacts tools into a scratch folder.
+2. Run `python tools/update_design_page.py <that folder>`. It refreshes the tagged icons and
+   colors, and names any new icon or theme that needs a place on the page.
+3. Publish only the files that changed, on the version you read. Marshall edits this page by
+   hand, so read it again each time and keep those edits.
+
+If you can't reach the page, say in your report that it is out of date.
 
 ## Where output goes
 

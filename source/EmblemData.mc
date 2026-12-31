@@ -296,6 +296,62 @@ module EmblemData {
         return types;
     }
 
+    // Garmin's numbers for the weather and battery icons that are always on the face.
+    const WEATHER_APP = 8;
+    const BATTERY_APP = 1;
+
+    // The complication type whose app opens when the emblem is held. Kept apart from
+    // complicationType() because the face reads most of these values itself. Null means
+    // Garmin offers no app for it.
+    function appType(kind as Number) as Number? {
+        var type = complicationType(kind);
+        if (type != null) {
+            return type;
+        }
+        switch (kind) {
+            case Emblems.HEART: return 18;
+            case Emblems.BOLT: return 23;
+            case Emblems.STRESS: return 22;
+            case Emblems.PULSE_OX: return 35;
+            case Emblems.RESPIRATION: return 36;
+            case Emblems.RECOVERY: return 21;
+            case Emblems.STEPS: return 2;
+            case Emblems.CALORIES: return 3;
+            case Emblems.FLOORS_UP: return 4;
+            case Emblems.INTENSITY: return 5;
+            case Emblems.PUSHES: return 40;
+            case Emblems.TEMPERATURE: return 38;
+            case Emblems.HIGH_LOW: return 39;
+            case Emblems.DAY_1: return 9;
+            case Emblems.DAY_2: return 10;
+            case Emblems.DAY_3: return 11;
+            case Emblems.SUNRISE: return 13;
+            case Emblems.SUNSET: return 14;
+            case Emblems.ALTITUDE: return 15;
+            case Emblems.PRESSURE: return 16;
+            case Emblems.BATTERY: return BATTERY_APP;
+            case Emblems.SOLAR: return 37;
+            case Emblems.NOTIFICATIONS: return 17;
+            case Emblems.DATE: return 6;
+            case Emblems.WEEKDAY: return 7;
+
+            // These have no type of their own, so they open the nearest related app.
+            case Emblems.DISTANCE: return 2;
+            case Emblems.FLOORS_DOWN: return 4;
+            case Emblems.PUSH_DISTANCE: return 40;
+            case Emblems.FEELS_LIKE:
+            case Emblems.RAIN_CHANCE:
+            case Emblems.HUMIDITY:
+            case Emblems.DEW_POINT:
+            case Emblems.WIND:
+            case Emblems.WIND_FROM:
+            case Emblems.CLOUD_COVER:
+            case Emblems.UV:
+            case Emblems.VISIBILITY: return WEATHER_APP;
+        }
+        return null;
+    }
+
     function formatComplication(kind as Number, value as Object?, metric as Boolean) as String {
         if (value instanceof String) {
             return value.length() == 0 ? Metrics.NO_DATA : value;

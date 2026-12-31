@@ -12,4 +12,8 @@ module WatchValues {
     function read(type as Number) as Object? {
         return null;
     }
+
+    function open(type as Number) as Boolean {
+        return false;
+    }
 }

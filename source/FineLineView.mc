@@ -116,9 +116,9 @@ class FineLineView extends WatchUi.WatchFace {
         drawWeather(dc);
         centered(dc, Layout.DATE_X, Layout.DATE_Y, _dateFont, Metrics.dateText());
         drawTime(dc, Metrics.timeText());
-        drawLeftSpot(dc);
-        drawSpot(dc, atX(Layout.MIDDLE_X), atY(Layout.SPOTS_Y), 1);
-        drawSpot(dc, atX(Layout.RIGHT_X), atY(Layout.SPOTS_Y), 2);
+        for (var i = 0; i < Spots.COUNT; i++) {
+            drawSpot(dc, i);
+        }
         drawWatchBattery(dc);
     }
 
@@ -150,20 +150,53 @@ class FineLineView extends WatchUi.WatchFace {
         centered(dc, 208 + shift[0], Layout.TIME_Y + shift[1], _timeFont, Metrics.timeText());
     }
 
-    // Moves into the round window on watches that have one.
-    private function drawLeftSpot(dc as Dc) as Void {
-        var x = atX(Layout.LEFT_X);
-        var y = atY(Layout.LEFT_Y);
-        var window = Layout.windowCenter();
-        if (window != null) {
-            x = window[0];
-            y = window[1] - px(Layout.VALUE_DROP);
+    // The complication type whose app belongs to what is under a touch, or null. Uses the same
+    // positions as drawing, so the two can't drift apart.
+    function appAt(touchX as Number, touchY as Number) as Number? {
+        for (var i = 0; i < Spots.COUNT; i++) {
+            var at = spotPosition(i);
+            if (Spots.isTouched(touchX, touchY, at[0], at[1], px(Layout.SPOT_WIDTH),
+                                px(Layout.VALUE_DROP + Spots.VALUE_HEIGHT), px(Spots.TOUCH_MARGIN))) {
+                return EmblemData.appType(_kinds[i]);
+            }
         }
-        drawSpot(dc, x, y, 0);
+        // Without a forecast there is no weather on the face to hold.
+        if (_weatherIcon != null && _temperature != null
+                && isRowTouched(touchX, touchY, Layout.WEATHER_X, Layout.WEATHER_Y, Layout.WEATHER_SIZE)) {
+            return EmblemData.WEATHER_APP;
+        }
+        if (isRowTouched(touchX, touchY, 208, Layout.BATTERY_TEXT_Y, Spots.VALUE_HEIGHT)) {
+            return EmblemData.BATTERY_APP;
+        }
+        return null;
     }
 
-    // Takes screen pixels, not design units, because the window's position is in pixels.
-    private function drawSpot(dc as Dc, x as Number, y as Number, spot as Number) as Void {
+    private function isRowTouched(touchX as Number, touchY as Number, x as Number, y as Number,
+                                  height as Number) as Boolean {
+        return Spots.isTouched(touchX, touchY, atX(x), atY(y), px(Spots.ROW_WIDTH), px(height),
+                               px(Spots.TOUCH_MARGIN));
+    }
+
+    // The center and top of a spot, in screen pixels, not design units, because the window's
+    // position is in pixels. The left spot moves into the round window on watches that have one.
+    private function spotPosition(spot as Number) as [Number, Number] {
+        if (spot == 1) {
+            return [atX(Layout.MIDDLE_X), atY(Layout.SPOTS_Y)];
+        }
+        if (spot == 2) {
+            return [atX(Layout.RIGHT_X), atY(Layout.SPOTS_Y)];
+        }
+        var window = Layout.windowCenter();
+        if (window != null) {
+            return [window[0], window[1] - px(Layout.VALUE_DROP)];
+        }
+        return [atX(Layout.LEFT_X), atY(Layout.LEFT_Y)];
+    }
+
+    private function drawSpot(dc as Dc, spot as Number) as Void {
+        var at = spotPosition(spot);
+        var x = at[0];
+        var y = at[1];
         var picture = _pictures[spot];
         if (picture != null) {
             dc.drawBitmap(x - px(Layout.ICON_SIZE) / 2, y, picture);
