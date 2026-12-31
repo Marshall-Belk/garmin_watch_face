@@ -18,6 +18,9 @@ build/
 *.prg.debug.xml
 *.iq
 
+# Test builds, results and pictures: recreated by every test run.
+test-output/
+
 # Activity recordings: can hold your health and GPS data.
 *.fit
 

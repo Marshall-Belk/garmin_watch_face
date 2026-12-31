@@ -27,6 +27,10 @@ Builds are **strict by default** (`-l 3 -w`) so type errors surface immediately,
 submission. Don't lower it; fix the types. (`CIQKIT_TYPECHECK` / `CIQKIT_WARN` exist only
 as escape hatches.)
 
+Output goes to `bin/`. If the project's `ciqkit.conf` sets `CIQKIT_TEST_DIR`, test output goes
+there instead: `builds/`, `results/` (the text of every test run, failures included; the path is
+printed) and `pictures/`.
+
 ## Where things live
 
 - **Write tests** for pure logic behind the `(:test)` annotation; run with `ciqkit test`.

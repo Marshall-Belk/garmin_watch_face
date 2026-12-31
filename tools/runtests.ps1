@@ -70,7 +70,7 @@ function Invoke-Pictures([string]$Device, [string[]]$Scenarios) {
     # Build first: ciqkit takes pictures of the last build, even an old one.
     if (-not (Invoke-Garmin 'build' $Device)) { return $false }
     $env:CIQKIT_DEVICE_DEFAULT = $Device
-    $env:CIQKIT_SHOT_DIR = Join-Path $root "bin\screenshots\$Level\$Device"
+    $env:CIQKIT_SHOT_DIR = Join-Path $root "test-output\pictures\$Level\$Device"
     try { return Invoke-Program $ciqkit (@('sim', 'gallery') + $Scenarios) }
     finally { Remove-Item Env:CIQKIT_DEVICE_DEFAULT, Env:CIQKIT_SHOT_DIR }
 }
@@ -109,7 +109,8 @@ foreach ($key in $pictures) {
 $failed = @($results | Where-Object { -not $_.Passed })
 Write-Host "`n==> Level '$Level'"
 foreach ($r in $results) { Write-Host "  $(if ($r.Passed) { 'ok    ' } else { 'FAILED' }) $($r.Name)" }
-if ($pictures) { Write-Host "Pictures are in bin\screenshots\$Level. Taking them proves nothing: look at them." }
+if (-not $image -and $results.Name -like 'unit *') { Write-Host 'The text of each test run is in test-output\results.' }
+if ($pictures) { Write-Host "Pictures are in test-output\pictures\$Level. Taking them proves nothing: look at them." }
 if ($results.Count -eq 0) { Stop-WithError "level '$Level' has nothing to run" }
 if ($failed) { Write-Host "$($failed.Count) of $($results.Count) steps failed."; exit 1 }
 Write-Host "All $($results.Count) steps passed."

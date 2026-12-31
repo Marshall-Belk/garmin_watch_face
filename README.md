@@ -161,7 +161,8 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 | `tools/` | The script that generates them, and the test runner |
 | `tests/` | The unit tests and the test levels |
 | `store/` | Text and images for Garmin's store |
-| `bin/` | Builds and screenshots. Not in Git, recreated as needed. |
+| `bin/` | Builds. Not in Git, recreated as needed. |
+| `test-output/` | Everything tests produce: test builds, results and pictures. Not in Git. |
 
 Don't edit generated files, because the next run of `build_assets.py` overwrites them.
 
@@ -172,7 +173,7 @@ Don't edit generated files, because the next run of `build_assets.py` overwrites
 garmin_watch_face\
 ├── manifest.xml                  app identity, the 91 supported watches, permissions
 ├── monkey.jungle                 build rules: which screen gets which layout and launcher icon
-├── ciqkit.conf                   the watch used when a command names none (fr265)
+├── ciqkit.conf                   the watch used when a command names none (fr265), and the test-output folder
 ├── scenarios.local               simulator states for pictures, such as low battery or rain
 ├── runtests.cmd                  runs a test level
 ├── AGENTS.md                     rules for AI agents working here
@@ -210,10 +211,14 @@ garmin_watch_face\
 │   ├── strings\                  the app name
 │   └── settings\                 GENERATED: the settings menu in the phone app
 │
-├── tests\                        25 unit tests, and levels.conf, which defines the test levels
+├── tests\                        31 unit tests, and levels.conf, which defines the test levels
 ├── .github\workflows\test.yml    runs push and full on GitHub
 ├── store\                        store text and images
-└── bin\                          builds and screenshots, not in Git, recreated as needed
+├── bin\                          builds, not in Git, recreated as needed
+└── test-output\                  what tests produce, not in Git
+    ├── builds\                   test builds
+    ├── results\                  the text of each test run
+    └── pictures\                 screenshots
 ```
 
 Three of the 15 screen folders, `resources-semioctagon-*`, are for the Instincts, which aren't supported yet.
@@ -313,25 +318,25 @@ Using the heart as the example, from this project's folder:
 
 ## Test it
 
-There are 25 unit tests. Each level runs all 25 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
+There are 31 unit tests. Each level runs all 31 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
 
 ```mermaid
 flowchart TD
     work["You or an agent<br/>change something"] --> quick
-    quick["<b>quick</b>, on your PC<br/>25 tests x 3 watches = <b>75 test runs</b><br/>about 25 seconds"]
+    quick["<b>quick</b>, on your PC<br/>31 tests x 3 watches = <b>93 test runs</b><br/>about 25 seconds"]
     quick -->|"push to a branch"| push
-    push["<b>push</b>, on GitHub<br/>25 tests x 6 watches = <b>150 test runs</b><br/>about 3 minutes"]
+    push["<b>push</b>, on GitHub<br/>31 tests x 6 watches = <b>186 test runs</b><br/>about 3 minutes"]
     push -->|"merge into main"| full
-    full["<b>full</b>, on GitHub<br/>25 tests x 12 watches = <b>300 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
+    full["<b>full</b>, on GitHub<br/>31 tests x 12 watches = <b>372 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
     work -.->|"only if the look changed"| look
     look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>4 or 21 pictures</b><br/>a person checks them"]
 ```
 
 | Level | Starts when | Watches | Test runs | Release builds | Pictures | Time |
 | --- | --- | --- | --- | --- | --- | --- |
-| `quick` | You run it | 3: `fr265` `vivoactive5` `fr55` | 75 | none | none | About 25 s |
-| `push` | GitHub, on every push to a branch | 6: those, plus `fenix7` `venux1` `fenix9pro51mm` | 150 | none | none | About 3 min |
-| `full` | GitHub, on every merge or push to `main` | 12: one per screen size | 300 | All 91 | none | About 6 to 7 min |
+| `quick` | You run it | 3: `fr265` `vivoactive5` `fr55` | 93 | none | none | About 25 s |
+| `push` | GitHub, on every push to a branch | 6: those, plus `fenix7` `venux1` `fenix9pro51mm` | 186 | none | none | About 3 min |
+| `full` | GitHub, on every merge or push to `main` | 12: one per screen size | 372 | All 91 | none | About 6 to 7 min |
 | `look` | You run it | 1: `fr265` | none | none | 4 | Not timed |
 | `look-full` | You run it | 4: one per kind of screen | none | none | 21 | Not timed |
 
@@ -343,12 +348,14 @@ From this project's folder:
 | --- | --- |
 | `runtests` | Lists the levels |
 | `runtests quick` | Runs a level |
-| `runtests quick fenix7` | Runs the 25 tests on one other watch instead |
+| `runtests quick fenix7` | Runs the 31 tests on one other watch instead |
 
 In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before merging, open Tests on GitHub's Actions page, choose **Run workflow** and pick the branch. That's worth doing for a risky change, because `full` otherwise runs only once the change is on main.
 
+On your PC, the text of each run is saved in `test-output\results\`, one file per watch and run, such as `fr265-20261230-143000.log`. Failed runs are saved too.
+
 <details>
-<summary><b>What the 25 tests check</b></summary>
+<summary><b>What the 31 tests check</b></summary>
 
 | File | Tests | What they check |
 | --- | --- | --- |
@@ -357,6 +364,7 @@ In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before me
 | `tests/MetricsTests.mc` | 5 | How the time, date, steps and temperature are written |
 | `tests/BatteryTests.mc` | 4 | The color changes at exactly the right percentages, and the fill stays visible |
 | `tests/SpotTests.mc` | 3 | The Customize menu offers the right emblems and saves the choice |
+| `tests/ThemeTests.mc` | 6 | The original look stays the default, Sorbet has all its colors and pictures, and the theme choice is saved |
 
 </details>
 
@@ -377,17 +385,17 @@ Unit tests save no pictures. The two `look` levels do, and only on your PC. The 
 | `runtests look-full` | 21 pictures: `fr265`, `venux1`, `fenix7` and `fr55` |
 | `runtests look-full fr55` | Only the pictures of one of those watches |
 
-They are saved in **`bin\screenshots\<level>\<watch>\gallery-<date>-<time>\`**.
+They are saved in **`test-output\pictures\<level>\<watch>\gallery-<date>-<time>\`**.
 
 - **Open the pictures.** A level that says "ok" only means they were saved, not that they look right.
-- **`bin\` is not in Git**, and deleting it deletes the pictures. Copy any you want to keep somewhere else.
+- **`test-output\` is not in Git**, and deleting it deletes the pictures. Copy any you want to keep somewhere else.
 - The states, such as `face-rain`, are defined in `scenarios.local`. `tests/levels.conf` says which level uses which.
 
 <details>
 <summary><b>See the screenshot folders</b></summary>
 
 ```text
-bin\screenshots\
+test-output\pictures\
 ├── look\
 │   └── fr265\
 │       └── gallery-20261230-143000\      one folder per run, named by date and time
