@@ -35,6 +35,9 @@ ciqkit test [device]         # unit tests
 Run `ciqkit sim help` for the full list; **batch related keys into one `set`** (each `set`
 relaunches once, ~8–10 s).
 
+Pictures go to `CIQKIT_SHOT_DIR`, else `CIQKIT_TEST_DIR/pictures`, else `bin/screenshots`. `shot`
+prints the path it wrote.
+
 ## Configs & verifying
 
 - Named configs live in the toolkit's `scenarios/default.scenarios` + a project-local

@@ -17,7 +17,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Compile for one watch | `ciqkit build fr265` |
 | Open it in the simulator | `ciqkit sim launch fr265` |
 | Rebuild and refresh the open simulator | `ciqkit sim reload fr265` |
-| Save a picture of the face | `ciqkit sim shot bin/screenshots/<name>.png` |
+| Save a picture of the face | `ciqkit sim shot test-output/pictures/<topic>/<name>.png` |
 | Set battery and time format | `ciqkit sim set battery=8 time=12` |
 | Set weather | `ciqkit sim weather --avail on --cond Rain --temp 9` |
 | Always-on mode, and back | `ciqkit sim display aod`, `ciqkit sim display high` |
@@ -45,6 +45,16 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Weather | `rain`, `snow`, and `--avail off` (weather disappears, nothing else moves) |
 | Text formatting or null handling in `Metrics` | A unit test |
 | `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd quick`, then `./runtests.cmd quick <watch>` for one watch it affects |
+
+## Where output goes
+
+Neither folder is in Git.
+
+- **`bin/` is only for builds.** Put no backups, scripts, drafts or pictures there.
+- **`test-output/` is for everything tests produce:** `builds/` (test builds), `results/` (the
+  text of each test run on this PC) and `pictures/`. Pictures from the `look` levels go to
+  `pictures/<level>/<watch>/`. Save pictures that check one feature in `pictures/<topic>/`.
+- Test code stays in `tests/`. Never put output there: the compiler reads that folder as source.
 
 ## Simulator pitfalls
 
@@ -113,5 +123,5 @@ and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the
 - Open, print, copy, move or commit the signing key, or run `ciqkit setup`, which can create
   a second key. The store only accepts updates signed with the original.
 - Change the app `id` in `manifest.xml` after the first store upload.
-- Commit `bin/`, `.prg` or `.iq` files.
+- Commit `bin/`, `test-output/`, `.prg` or `.iq` files.
 - Commit, push or upload to the store unless Marshall asks.

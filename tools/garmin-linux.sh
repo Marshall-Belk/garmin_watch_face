@@ -9,14 +9,14 @@ watch=${2:-}
 # each time means the real one never has to leave Marshall's PC.
 key=/tmp/key.der
 openssl genrsa 4096 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$key" || exit 1
-mkdir -p bin
+mkdir -p bin test-output/builds
 compile() { monkeyc -f monkey.jungle -y "$key" -l 3 -w "$@"; }
 
 case $step in
     export) compile -e -r -O 2 -o bin/ci.iq ;;
     build) compile -d "$watch" -o "bin/ci-$watch.prg" ;;
     unit)
-        compile -d "$watch" -t -o "bin/ci-test-$watch.prg" || exit 1
+        compile -d "$watch" -t -o "test-output/builds/ci-test-$watch.prg" || exit 1
         # The simulator needs a screen; Xvfb is one that exists only in memory.
         export DISPLAY=:1
         Xvfb :1 -screen 0 1280x1024x24 >/dev/null 2>&1 &
@@ -24,7 +24,7 @@ case $step in
         # It takes a few seconds to accept connections, so try again until it does.
         for _ in 1 2 3 4 5 6; do
             sleep 5
-            log=$(timeout 120 monkeydo "bin/ci-test-$watch.prg" "$watch" -t 2>&1)
+            log=$(timeout 120 monkeydo "test-output/builds/ci-test-$watch.prg" "$watch" -t 2>&1)
             grep -qi 'unable to connect' <<<"$log" || break
         done
         echo "$log"
