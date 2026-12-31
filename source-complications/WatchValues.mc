@@ -38,4 +38,15 @@ module WatchValues {
             return null;
         }
     }
+
+    // Leaves the face for the watch's own app behind this complication type.
+    function open(type as Number) as Boolean {
+        try {
+            Complications.exitTo(new Complications.Id(type as Complications.Type));
+            return true;
+        } catch (e) {
+            // This model has no such app.
+            return false;
+        }
+    }
 }

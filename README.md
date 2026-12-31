@@ -118,6 +118,8 @@ In the watch face menu, pick **Customize**, then a spot, a group and an emblem:
 
 `--` means your watch doesn't measure that, or has no reading yet. Older watches (before Connect IQ 4.2) can't show the training values, sleep score or next event.
 
+**Press and hold the heart** to open the watch's own heart rate app, in whichever spot you put it. It needs a touchscreen and Connect IQ 4.2 or newer. The other emblems don't open anything yet.
+
 The phone app's settings normally work only for faces installed from the store, so set up a USB copy on the watch.
 
 ## Add to it
@@ -181,6 +183,7 @@ garmin_watch_face\
 ├── source\                       code every watch shares
 │   ├── FineLineApp.mc            entry point
 │   ├── FineLineView.mc           draws the screen
+│   ├── FineLineDelegate.mc       opens the heart rate app when the heart is held
 │   ├── Metrics.mc                time, date, weather and main sensors, as text
 │   ├── EmblemData.mc             the value under each emblem, as text
 │   ├── Emblems.mc                GENERATED: the list of emblems
@@ -211,7 +214,7 @@ garmin_watch_face\
 │   ├── strings\                  the app name
 │   └── settings\                 GENERATED: the settings menu in the phone app
 │
-├── tests\                        31 unit tests, and levels.conf, which defines the test levels
+├── tests\                        33 unit tests, and levels.conf, which defines the test levels
 ├── .github\workflows\test.yml    runs push and full on GitHub
 ├── store\                        store text and images
 ├── bin\                          builds, not in Git, recreated as needed
@@ -318,16 +321,16 @@ Using the heart as the example, from this project's folder:
 
 ## Test it
 
-There are 31 unit tests. Each level runs all 31 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
+There are 33 unit tests. Each level runs all 33 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
 
 ```mermaid
 flowchart TD
     work["You or an agent<br/>change something"] --> quick
-    quick["<b>quick</b>, on your PC<br/>31 tests x 3 watches = <b>93 test runs</b><br/>about 25 seconds"]
+    quick["<b>quick</b>, on your PC<br/>33 tests x 3 watches = <b>99 test runs</b><br/>about 25 seconds"]
     quick -->|"push to a branch"| push
-    push["<b>push</b>, on GitHub<br/>31 tests x 6 watches = <b>186 test runs</b><br/>about 3 minutes"]
+    push["<b>push</b>, on GitHub<br/>33 tests x 6 watches = <b>198 test runs</b><br/>about 3 minutes"]
     push -->|"merge into main"| full
-    full["<b>full</b>, on GitHub<br/>31 tests x 12 watches = <b>372 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
+    full["<b>full</b>, on GitHub<br/>33 tests x 12 watches = <b>396 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
     work -.->|"only if the look changed"| look
     look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>4 or 21 pictures</b><br/>a person checks them"]
 ```
@@ -348,14 +351,14 @@ From this project's folder:
 | --- | --- |
 | `runtests` | Lists the levels |
 | `runtests quick` | Runs a level |
-| `runtests quick fenix7` | Runs the 31 tests on one other watch instead |
+| `runtests quick fenix7` | Runs the 33 tests on one other watch instead |
 
 In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before merging, open Tests on GitHub's Actions page, choose **Run workflow** and pick the branch. That's worth doing for a risky change, because `full` otherwise runs only once the change is on main.
 
 On your PC, the text of each run is saved in `test-output\results\`, one file per watch and run, such as `fr265-20261230-143000.log`. Failed runs are saved too.
 
 <details>
-<summary><b>What the 31 tests check</b></summary>
+<summary><b>What the 33 tests check</b></summary>
 
 | File | Tests | What they check |
 | --- | --- | --- |
@@ -363,7 +366,7 @@ On your PC, the text of each run is saved in `test-output\results\`, one file pe
 | `tests/LayoutTests.mc` | 5 | The longest values fit in every spot without being cut, touching each other or leaving the screen |
 | `tests/MetricsTests.mc` | 5 | How the time, date, steps and temperature are written |
 | `tests/BatteryTests.mc` | 4 | The color changes at exactly the right percentages, and the fill stays visible |
-| `tests/SpotTests.mc` | 3 | The Customize menu offers the right emblems and saves the choice |
+| `tests/SpotTests.mc` | 5 | The Customize menu offers the right emblems and saves the choice, and holding a spot reacts only there |
 | `tests/ThemeTests.mc` | 6 | The original look stays the default, Sorbet has all its colors and pictures, and the theme choice is saved |
 
 </details>

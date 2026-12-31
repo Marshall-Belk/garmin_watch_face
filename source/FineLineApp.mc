@@ -14,7 +14,7 @@ class FineLineApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new FineLineView();
         _view = view;
-        return [view];
+        return [view, new FineLineDelegate(view)];
     }
 
     // The Customize menu that some watches show for a watch face.

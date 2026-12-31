@@ -296,6 +296,13 @@ module EmblemData {
         return types;
     }
 
+    // The complication type whose app opens when the emblem is held, or null for no app. Kept
+    // apart from complicationType() because the face reads the heart rate itself. To make
+    // another emblem open its app, add it here.
+    function appType(kind as Number) as Number? {
+        return kind == Emblems.HEART ? 18 : null;
+    }
+
     function formatComplication(kind as Number, value as Object?, metric as Boolean) as String {
         if (value instanceof String) {
             return value.length() == 0 ? Metrics.NO_DATA : value;
