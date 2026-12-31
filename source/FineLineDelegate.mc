@@ -15,8 +15,7 @@ class FineLineDelegate extends WatchUi.WatchFaceDelegate {
     // False tells the watch that the face didn't use the press.
     function onPress(event as ClickEvent) as Boolean {
         var at = event.getCoordinates();
-        var kind = _view.emblemAt(at[0], at[1]);
-        var app = kind == null ? null : EmblemData.appType(kind);
+        var app = _view.appAt(at[0], at[1]);
         return app != null && WatchValues.open(app);
     }
 }

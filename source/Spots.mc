@@ -9,6 +9,8 @@ module Spots {
     // For touch, in design units: how tall a value is, and the room allowed around a spot.
     const VALUE_HEIGHT = 36;
     const TOUCH_MARGIN = 8;
+    // How wide the weather at the top and the battery at the bottom are for touch.
+    const ROW_WIDTH = 130;
     // Left to right. Must match the property names in resources/settings/settings.xml.
     const KEYS = ["LeftSpot", "MiddleSpot", "RightSpot"] as Array<String>;
     const DEFAULTS = [Emblems.HEART, Emblems.STEPS, Emblems.BOLT] as Array<Number>;

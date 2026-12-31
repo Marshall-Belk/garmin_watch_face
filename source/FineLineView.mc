@@ -150,17 +150,31 @@ class FineLineView extends WatchUi.WatchFace {
         centered(dc, 208 + shift[0], Layout.TIME_Y + shift[1], _timeFont, Metrics.timeText());
     }
 
-    // The emblem under a touch, or null. Uses the same positions as drawing, so the two can't
-    // drift apart.
-    function emblemAt(touchX as Number, touchY as Number) as Number? {
+    // The complication type whose app belongs to what is under a touch, or null. Uses the same
+    // positions as drawing, so the two can't drift apart.
+    function appAt(touchX as Number, touchY as Number) as Number? {
         for (var i = 0; i < Spots.COUNT; i++) {
             var at = spotPosition(i);
             if (Spots.isTouched(touchX, touchY, at[0], at[1], px(Layout.SPOT_WIDTH),
                                 px(Layout.VALUE_DROP + Spots.VALUE_HEIGHT), px(Spots.TOUCH_MARGIN))) {
-                return _kinds[i];
+                return EmblemData.appType(_kinds[i]);
             }
         }
+        // Without a forecast there is no weather on the face to hold.
+        if (_weatherIcon != null && _temperature != null
+                && isRowTouched(touchX, touchY, Layout.WEATHER_X, Layout.WEATHER_Y, Layout.WEATHER_SIZE)) {
+            return EmblemData.WEATHER_APP;
+        }
+        if (isRowTouched(touchX, touchY, 208, Layout.BATTERY_TEXT_Y, Spots.VALUE_HEIGHT)) {
+            return EmblemData.BATTERY_APP;
+        }
         return null;
+    }
+
+    private function isRowTouched(touchX as Number, touchY as Number, x as Number, y as Number,
+                                  height as Number) as Boolean {
+        return Spots.isTouched(touchX, touchY, atX(x), atY(y), px(Spots.ROW_WIDTH), px(height),
+                               px(Spots.TOUCH_MARGIN));
     }
 
     // The center and top of a spot, in screen pixels, not design units, because the window's
