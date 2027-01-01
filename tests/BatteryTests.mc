@@ -4,7 +4,8 @@ import Toybox.Test;
 (:test)
 module BatteryTests {
 
-    // Both sides of each edge, because an off-by-one there is the likeliest mistake.
+    // Green ends at 20% and yellow at 11%. Checks both sides of each edge, because an off-by-one
+    // there is the likeliest mistake.
     (:test)
     function colorChangesAtTheRightLevels(logger as Logger) as Boolean {
         Test.assertEqualMessage(Battery.color(100), Palette.BATTERY_GREEN, "100% is green");
@@ -30,7 +31,7 @@ module BatteryTests {
         return seen[0] == Palette.BATTERY_GREEN && seen[1] == Palette.BATTERY_YELLOW && seen[2] == Palette.BATTERY_RED;
     }
 
-    // The icon and the drawn battery can both be on screen, so they must agree.
+    // The battery icon and the drawn battery can both be on screen, so their colors must agree.
     (:test)
     function iconMatchesTheColor(logger as Logger) as Boolean {
         for (var level = 0; level <= 100; level++) {
@@ -42,6 +43,7 @@ module BatteryTests {
         return true;
     }
 
+    // The colored part is never invisible when empty, and never crosses the outline when full.
     (:test)
     function fillStaysVisibleAndInside(logger as Logger) as Boolean {
         Test.assertEqualMessage(Battery.fill(0, 28, 6), 6, "empty still shows some red");

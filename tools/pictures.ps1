@@ -2,8 +2,6 @@
 # Only for a PC, because it needs ciqkit and the simulator. Windows PowerShell 5.1.
 Add-Type -AssemblyName System.Drawing
 
-$pictureRoot = Join-Path $root 'test-output\pictures'
-$buildDir = Join-Path $root 'test-output\builds'
 $appName = Split-Path $root -Leaf
 
 # --- the simulator's saved settings --------------------------------------------
@@ -47,7 +45,7 @@ function Write-SavedSettings($Settings) {
 # Every choice this watch offers for a setting, from the build. That comes from the tables in
 # design\, so a new theme or accent is here as soon as tools\build_assets.py has run.
 function Get-Choices([string]$Device, [string]$Setting) {
-    $file = Join-Path $buildDir "$appName-$Device-settings.json"
+    $file = Join-Path $env:CIQKIT_BIN "$appName-$Device-settings.json"
     $build = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $words = @($build.languages.PSObject.Properties)[0].Value
     $entry = $build.settings | Where-Object { $_.key -eq $Setting }
@@ -111,75 +109,126 @@ function Save-Overview($Tiles, [string]$Out) {
     return $true
 }
 
-# One picture per choice of a setting, with the same simulator state for all of them.
-function Save-ChoicePictures([string]$Device, $Subject, [string]$Folder) {
-    $tiles = @(); $started = $false
-    foreach ($choice in Get-Choices $Device $Subject.setting[0]) {
-        if ($Subject.skip -and "$($choice.Value)" -in $Subject.skip) { continue }
-        $name = "$($Subject.setting[0])-$($choice.Label)".ToLowerInvariant() -replace '[^a-z0-9]+', '-'
-        $tile = [pscustomobject]@{ Label = $choice.Label; Path = Join-Path $Folder "$name.png" }
+# --- what the page says about each picture -------------------------------------
+# These read the notes once per run and stop before any picture is taken if one is missing, so
+# a link on a page can't be out of date.
+function New-Tile([string]$Label, [string]$Shows, [string]$Made, [string[]]$Tests) {
+    $file = ($Label.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') + '.png'
+    return [pscustomobject]@{ Label = $Label; File = $file; Path = ''; Saved = $false; Shows = $Shows; Made = $Made; Tests = $Tests; Scenario = ''; Value = 0 }
+}
+function Get-ScenarioTiles([string[]]$Names) {
+    # Collected first: what a stopped function has already returned would be printed.
+    $tiles = @()
+    foreach ($name in $Names) {
+        $note = $scenarioNotes[$name]
+        if (-not $note) { Stop-WithError "tests/levels.conf names a state '$name' that isn't in scenarios.local" }
+        if (-not $note.Shows) { Stop-WithError "scenarios.local, line $($note.Line): '$name' needs a comment above it that says what the picture shows" }
+        Assert-TestsExist $note.Tests "scenarios.local, above '$name',"
+        $tile = New-Tile (($name -replace '^face-') -replace '-', ' ') $note.Shows "[$name]($up/scenarios.local#L$($note.Line)) (``$($note.State)``)" $note.Tests
+        $tile.Scenario = $name
         $tiles += $tile
-        Write-Host "choice: $($Subject.setting[0]) $($choice.Label)"
-        $settings = Get-DefaultSettings
-        $settings[$Subject.setting[0]] = $choice.Value
-        # Restarting only the app is faster, but the simulator sometimes quits on it. Then a
-        # fresh simulator gets a second try.
-        foreach ($fresh in @((-not $started), $true)) {
-            Write-SavedSettings $settings
-            $ready = if ($fresh) { Invoke-Program $ciqkit (@('sim', 'set', '--device', $Device, '--no-shot') + $Subject.state) }
-                     else { Invoke-Program $ciqkit @('sim', 'reload', $Device) }
-            if ($ready -and (Invoke-Program $ciqkit @('sim', 'shot', $tile.Path)) -and (Test-Picture $tile.Path)) { $started = $true; break }
-            Write-Host "  no picture of $($choice.Label)"
-        }
     }
     return $tiles
 }
+function Get-ChoiceTiles([string]$Device, $Subject) {
+    $tiles = @()
+    $table = $Subject.table[0]
+    $rows = [IO.File]::ReadAllLines((Join-Path $root $table))
+    foreach ($choice in Get-Choices $Device $Subject.setting[0]) {
+        if ($Subject.skip -and "$($choice.Value)" -in $Subject.skip) { continue }
+        $line = 0
+        for ($i = 0; $i -lt $rows.Count; $i++) { if ($rows[$i].StartsWith("$($choice.Value),")) { $line = $i + 1 } }
+        if (-not $line) { Stop-WithError "$table has no row with number $($choice.Value), which the build offers" }
+        $tile = New-Tile $choice.Label (($Subject.shows -join ' ') -replace '<name>', $choice.Label) "[$($choice.Label)]($up/$table#L$line) in ``$table`` (``$($Subject.state -join ' ')``)" $Subject.tests
+        $tile.Value = $choice.Value
+        $tiles += $tile
+    }
+    return $tiles
+}
+function Assert-Subject([string]$Name) {
+    $subject = $overviews[$Name]
+    if (-not $subject) { Stop-WithError "level '$Level' wants an overview '$Name', but tests/levels.conf has no [overview.$Name]" }
+    if ($subject.scenarios) { $null = Get-ScenarioTiles $subject.scenarios; return }
+    foreach ($key in 'setting', 'state', 'table', 'shows') {
+        if (-not $subject[$key]) { Stop-WithError "[overview.$Name] in tests/levels.conf needs a '$key' line, or a 'scenarios' line" }
+    }
+    Assert-TestsExist $subject.tests "[overview.$Name] in tests/levels.conf"
+}
 
-# Takes everything a level wants of one watch. Returns a name and a result for each part.
+# Takes one picture. $Prepare puts the simulator in the right state, and is told whether this
+# is the second try. Every picture gets one, because the simulator sometimes quits.
+function Save-Tile($Tile, [scriptblock]$Prepare) {
+    Write-Host "picture: $($Tile.Label)"
+    foreach ($again in $false, $true) {
+        if ((& $Prepare $again) -and (Test-Picture $Tile.Path)) { $Tile.Saved = $true; return }
+        Write-Host "  no picture of $($Tile.Label)"
+    }
+}
+
+# Takes everything a level wants of one watch and writes its page. Returns a name and a result
+# for each part.
 function Invoke-Pictures([string]$Device, [string[]]$Scenarios, [string[]]$Subjects) {
-    $parts = @()
-    $folder = Join-Path $pictureRoot "$Level\$Device"
-    New-Item -ItemType Directory -Force -Path $folder | Out-Null
-    # Gone before anything can fail, so an old overview never passes for a new one.
-    Get-ChildItem -LiteralPath $folder -Filter 'overview*.png' | Remove-Item
+    $run = Start-Result $Device
+    $pictures = Join-Path $run.Folder 'pictures'
+    New-Item -ItemType Directory -Force -Path $pictures, (Join-Path $run.Folder 'logs') | Out-Null
+    $groups = @([pscustomobject]@{ Name = 'screens'; Title = 'Screens'; Overview = 'overview.png'; Passed = $false; Tiles = @()
+        Source = "[the $Level level]($up/tests/levels.conf#L$($lineOf["$Level/pictures.$Device"]))" })
+    foreach ($name in $Subjects) {
+        $groups += [pscustomobject]@{ Name = $name; Title = $name.Substring(0, 1).ToUpperInvariant() + $name.Substring(1); Overview = "overview-$name.png"; Passed = $false; Tiles = @()
+            Source = "[the $name overview]($up/tests/levels.conf#L$($lineOf["overview.$name"]))" }
+    }
 
     # ciqkit builds into CIQKIT_BIN and takes pictures of the last build there, so every
     # command here must see the same folder.
     $binBefore = $env:CIQKIT_BIN
-    $env:CIQKIT_BIN = $buildDir
+    $env:CIQKIT_BIN = Join-Path $run.Folder 'build'
     $env:CIQKIT_DEVICE_DEFAULT = $Device
-    $env:CIQKIT_SHOT_DIR = $folder
     $backup = @{}
     foreach ($file in $savedFiles) { if (Test-Path -LiteralPath $file) { $backup[$file] = [IO.File]::ReadAllBytes($file) } }
+    $script:said.Clear()
+    $buildLines = @()
     try {
-        # Build first: the gallery would show an old build otherwise.
+        # Build first: the pictures would show an old build otherwise.
         $built = Invoke-Garmin 'build' $Device
-        $gallery = ''
+        $buildLines = $script:said.ToArray()
+        $script:said.Clear()
         if ($built) {
             $null = Invoke-Program $ciqkit @('sim', 'stop')
             Write-SavedSettings (Get-DefaultSettings)
-            $old = @(Get-ChildItem -LiteralPath $folder -Directory | ForEach-Object { $_.Name })
-            $extra = @($Subjects | ForEach-Object { $overviews[$_].scenarios } | Where-Object { $_ })
-            $null = Invoke-Program $ciqkit (@('sim', 'gallery') + @($Scenarios + $extra | Select-Object -Unique))
-            $gallery = (Get-ChildItem -LiteralPath $folder -Directory | Where-Object { $_.Name -notin $old } | Select-Object -Last 1).FullName
-        }
-        $asTiles = { param($names) @($names | ForEach-Object { [pscustomobject]@{ Label = ($_ -replace '^face-') -replace '-', ' '; Path = Join-Path $gallery "$_.png" } }) }
-        $passed = [bool]$gallery -and (Save-Overview (& $asTiles $Scenarios) (Join-Path $folder 'overview.png'))
-        $parts += [pscustomobject]@{ Name = "pictures $Device"; Passed = $passed }
-
-        foreach ($name in $Subjects) {
-            $passed = $false
-            if ($gallery) {
-                $subject = $overviews[$name]
-                if ($subject.scenarios) { $tiles = & $asTiles $subject.scenarios }
-                else {
-                    $tiles = Save-ChoicePictures $Device $subject $gallery
-                    $lines = $tiles | ForEach-Object { $file = Split-Path $_.Path -Leaf; "## $($_.Label)", '', "![$($_.Label)]($file)", '' }
-                    Add-Content -LiteralPath (Join-Path $gallery 'index.md') -Value $lines -Encoding UTF8
+            foreach ($group in $groups) {
+                $folder = Join-Path $pictures $group.Name
+                New-Item -ItemType Directory -Force -Path $folder | Out-Null
+                $env:CIQKIT_SHOT_DIR = $folder
+                $subject = $overviews[$group.Name]
+                $byScenario = $group.Name -eq 'screens' -or $subject.scenarios
+                $group.Tiles = @(if ($group.Name -eq 'screens') { Get-ScenarioTiles $Scenarios } elseif ($byScenario) { Get-ScenarioTiles $subject.scenarios } else { Get-ChoiceTiles $Device $subject })
+                $first = $true
+                foreach ($tile in $group.Tiles) {
+                    $tile.Path = Join-Path $folder $tile.File
+                    if ($byScenario) {
+                        Save-Tile $tile {
+                            # ciqkit names the file after the scenario.
+                            $shot = Join-Path $folder "scenario-$($tile.Scenario).png"
+                            if (-not (Invoke-Program $ciqkit @('sim', 'scenario', $tile.Scenario)) -or -not (Test-Path -LiteralPath $shot)) { return $false }
+                            Move-Item -LiteralPath $shot -Destination $tile.Path -Force
+                            return $true
+                        }
+                        continue
+                    }
+                    $settings = Get-DefaultSettings
+                    $settings[$subject.setting[0]] = $tile.Value
+                    Save-Tile $tile {
+                        param($again)
+                        Write-SavedSettings $settings
+                        # Restarting only the app is faster than a fresh simulator.
+                        $ready = if ($first -or $again) { Invoke-Program $ciqkit (@('sim', 'set', '--device', $Device, '--no-shot') + $subject.state) }
+                                 else { Invoke-Program $ciqkit @('sim', 'reload', $Device) }
+                        return $ready -and (Invoke-Program $ciqkit @('sim', 'shot', $tile.Path))
+                    }
+                    $first = $false
                 }
-                $passed = Save-Overview $tiles (Join-Path $folder "overview-$name.png")
+                $group.Passed = Save-Overview $group.Tiles (Join-Path $pictures $group.Overview)
             }
-            $parts += [pscustomobject]@{ Name = "overview $name $Device"; Passed = $passed }
         }
     } finally {
         # Stopped first: the simulator must not write its own copy over the old settings.
@@ -189,7 +238,10 @@ function Invoke-Pictures([string]$Device, [string[]]$Scenarios, [string[]]$Subje
             elseif (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
         }
         $env:CIQKIT_BIN = $binBefore
-        Remove-Item Env:CIQKIT_DEVICE_DEFAULT, Env:CIQKIT_SHOT_DIR
+        Remove-Item Env:CIQKIT_DEVICE_DEFAULT, Env:CIQKIT_SHOT_DIR -ErrorAction SilentlyContinue
     }
-    return $parts
+    Remove-WorkFolders (Join-Path $run.Folder 'build')
+    Complete-PictureResult $run $built $groups $buildLines $script:said.ToArray()
+    if (-not $built) { return [pscustomobject]@{ Name = "build $Device"; Passed = $false } }
+    foreach ($group in $groups) { [pscustomobject]@{ Name = "$($group.Name) $Device"; Passed = $group.Passed } }
 }

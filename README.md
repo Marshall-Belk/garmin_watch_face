@@ -177,7 +177,7 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 | `tests/` | The unit tests and the test levels |
 | `store/` | Text and images for Garmin's store |
 | `bin/` | Builds. Not in Git, recreated as needed. |
-| `test-output/` | Everything tests produce: test builds, results and pictures. Not in Git. |
+| `test-output/` | Everything tests produce, in one folder per level and watch. Start at its `index.md`. Not in Git. |
 
 Don't edit generated files, because the next run of `build_assets.py` overwrites them.
 
@@ -189,7 +189,7 @@ garmin_watch_face\
 ├── manifest.xml                  app identity, the 91 supported watches, permissions
 ├── monkey.jungle                 build rules: which screen gets which layout and launcher icon
 ├── ciqkit.conf                   the watch used when a command names none (fr265), and the test-output folder
-├── scenarios.local               simulator states for pictures, such as low battery or rain
+├── scenarios.local               simulator states for pictures, such as low battery or rain, and their texts
 ├── runtests.cmd                  runs a test level
 ├── AGENTS.md                     rules for AI agents working here
 │
@@ -231,6 +231,7 @@ garmin_watch_face\
 │   ├── update_design_page.py     brings Marshall's design page up to date
 │   ├── runtests.ps1              does the work for runtests.cmd
 │   ├── pictures.ps1              takes the pictures for look and look-full, and joins them
+│   ├── report.ps1                writes the index.md pages in test-output\
 │   └── garmin-linux.sh           runs one test step on GitHub
 ├── resources-<shape>-<size>\     GENERATED: one folder per screen size, 15 in total
 │   ├── icons\                    every icon as a small font
@@ -247,9 +248,9 @@ garmin_watch_face\
 ├── store\                        store text and images
 ├── bin\                          builds, not in Git, recreated as needed
 └── test-output\                  what tests produce, not in Git
-    ├── builds\                   test builds
-    ├── results\                  the text of each test run
-    └── pictures\                 screenshots
+    ├── index.md                  start here: the newest result of every level
+    ├── <level>\<watch>\          results, logs, test build and pictures of one watch
+    └── manual\                   pictures and test runs you make without a level
 ```
 
 Three of the 15 screen folders, `resources-semioctagon-*`, are for the Instincts, which aren't supported yet.
@@ -430,8 +431,6 @@ From this project's folder:
 
 In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before merging, open Tests on GitHub's Actions page, choose **Run workflow** and pick the branch. That's worth doing for a risky change, because `full` otherwise runs only once the change is on main.
 
-On your PC, the text of each run is saved in `test-output\results\`, one file per watch and run, such as `fr265-20261230-143000.log`. Failed runs are saved too.
-
 <details>
 <summary><b>What the 39 tests check</b></summary>
 
@@ -453,6 +452,50 @@ On your PC, the text of each run is saved in `test-output\results\`, one file pe
 
 </details>
 
+### Read the results
+
+Every run writes pages you can open in VS Code. **Start at `test-output\index.md`** and press Ctrl+Shift+V. It has the newest result of each level and links to the rest.
+
+```text
+test-output\
+├── index.md                          every level: newest result and date
+├── quick\                            one folder per level
+│   ├── index.md                      every watch: ✅ or ❌, date, time taken
+│   ├── fr265\                        one folder per watch
+│   │   ├── index.md                  every test: result, what it checks, link to its code. Failures first
+│   │   ├── result.json               the same result for the pages above
+│   │   ├── logs\
+│   │   │   ├── build.log             what the compiler said
+│   │   │   └── tests.log             everything the tests said
+│   │   └── build\                    the test app that ran
+│   ├── vivoactive5\
+│   └── fr55\
+├── push\                             the same, if you run it on your PC
+├── full\                             the same, plus:
+│   └── release\                      the release build (.iq) and its build.log
+├── look\
+│   ├── index.md
+│   └── fr265\
+│       ├── index.md                  the overviews, then every picture with its text
+│       ├── pictures\
+│       │   ├── overview.png          all pictures of a kind in one
+│       │   ├── overview-battery.png
+│       │   ├── overview-themes.png
+│       │   ├── screens\              low-24h.png, always-on.png, ...
+│       │   ├── battery\              battery-20.png, battery-19.png, ...
+│       │   └── themes\               vanilla.png, sherbet.png, ...
+│       ├── logs\                     build.log, pictures.log
+│       └── build\                    the app in the pictures
+├── look-full\                        the same for four watches, plus accents\
+└── manual\                           what you make yourself with "ciqkit test" and "ciqkit sim shot"
+```
+
+- **Each run replaces only the watches it ran.** `runtests quick fr55` leaves the results of `fr265` alone.
+- **Failed runs get a page too**, also when the build fails. A run that was stopped says DID NOT FINISH.
+- **Each test needs a comment above it** that says what it checks. That comment is the text on the page.
+
+**Test builds and release builds are different things.** A watch can't run source code, so every level first compiles an app to test. Those are test builds, in each `build\` folder. They hold extra code for finding mistakes and are never published. A release build is the finished package for the store, for all 91 watches. Only `full` makes one.
+
 ### Take screenshots
 
 Unit tests save no pictures. The two `look` levels do, and only on your PC. The simulator closes and reopens while they run.
@@ -463,48 +506,33 @@ Unit tests save no pictures. The two `look` levels do, and only on your PC. The 
 | `runtests look-full` | `fr265`, `venux1`, `fenix7` and `fr55`: 86 pictures, joined into 4 overviews for each watch |
 | `runtests look-full fr265` | Only one of those watches. Use this after changing an accent color |
 
-**Start with the overviews**, in `test-output\pictures\<level>\<watch>\`. Each joins several pictures into one, with a name under each. Every run replaces them.
+**Open `test-output\look\fr265\index.md`** and press Ctrl+Shift+V in VS Code. It starts with the overviews, which join several pictures into one. Below them is every picture with its own text:
 
-| File | What it shows |
+- **Shows:** what the picture is and what to look for
+- **Made by:** a link to the simulator state or table row behind it, and to the level that asked for it
+- **Related unit test:** a link to the test of the same thing, if there is one. Unit tests don't take pictures themselves.
+
+| Overview | What it shows |
 | --- | --- |
 | `overview.png` | The ordinary states, such as low battery, rain and always-on |
 | `overview-battery.png` | 100, 20, 19, 11, 10 and 0%: both sides of each color change |
 | `overview-themes.png` | Every theme |
 | `overview-accents.png` | Every accent color that watch offers. Only in `look-full` |
 
-The single pictures are next to them in `gallery-<date>-<time>\`, one folder per run.
-
-- **Open the pictures.** A level that says "ok" only means they were saved, not that they look right.
-- **If a picture is missing**, that overview isn't saved and the level says FAILED.
-- **`test-output\` is not in Git**, and deleting it deletes the pictures. Copy any you want to keep somewhere else.
+- **Look at the pictures.** "Passed" only means they were saved, not that they look right.
+- **If a picture is missing**, its overview isn't made and the level says FAILED.
+- **To keep pictures, copy them somewhere else.** The next run of that level and watch replaces them.
 - **The pictures use the default spots, theme and accent** unless they show another one. Your own choices in the simulator are put back afterwards, and the simulator is left closed.
-
-**To change what an overview shows**, edit the end of `tests/levels.conf`. A new theme or accent is included by itself, because the list comes from the build. To add a subject, add an `[overview.<name>]` section there and put its name in the level's `overviews` line. The states, such as `face-rain` and `battery-19`, are defined in `scenarios.local`.
+- **For one picture of the open simulator**, run `ciqkit sim shot`. It goes to `test-output\manual\`.
 
 <details>
-<summary><b>See the screenshot folders</b></summary>
+<summary><b>Change what the pictures show</b></summary>
 
-```text
-test-output\pictures\
-├── look\
-│   └── fr265\
-│       ├── overview.png                  replaced by every run
-│       ├── overview-battery.png
-│       ├── overview-themes.png
-│       └── gallery-20261230-143000\      one folder per run, named by date and time
-│           ├── face-low-24h.png          battery 8%, 24 hour time
-│           ├── face-always-on.png        always-on mode
-│           ├── battery-19.png            battery 19%
-│           ├── theme-sherbet.png         Sherbet theme
-│           ├── ...
-│           └── index.md                  all the pictures on one page
-├── look-full\
-│   ├── fr265\                            the same for each watch, plus overview-accents.png
-│   ├── venux1\
-│   ├── fenix7\
-│   └── fr55\
-└── shot-20261230-143000.png              from "ciqkit sim shot", one picture of the open simulator
-```
+- **A new theme or accent** is included by itself, because the list comes from the build.
+- **A new state**, such as fog, is a line in `scenarios.local`. The comment right above it becomes its text on the page, and `Tests:` in that comment names related unit tests. Then add its name to a level in `tests/levels.conf`.
+- **A new overview** is an `[overview.<name>]` section at the end of `tests/levels.conf`, plus its name in the level's `overviews` line. Its pictures get a folder with that name.
+
+A run stops right away if a text is missing or a named test doesn't exist.
 
 </details>
 

@@ -24,6 +24,7 @@ module SpotTests {
         return true;
     }
 
+    // The Customize menu offers 63 icons on newer watches and 47 on older ones.
     (:test)
     function menuOffersWhatTheWatchHas(logger as Logger) as Boolean {
         var count = 0;
@@ -34,6 +35,7 @@ module SpotTests {
         return true;
     }
 
+    // An icon picked for a spot is still there when read again.
     // Puts the old choice back, because the simulator keeps saved settings.
     (:test)
     function choiceIsSaved(logger as Logger) as Boolean {

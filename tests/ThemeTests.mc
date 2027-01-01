@@ -33,6 +33,7 @@ module ThemeTests {
         return true;
     }
 
+    // Every theme and accent has its colors and name, and no two accents look the same.
     (:test)
     function everyChoiceIsComplete(logger as Logger) as Boolean {
         for (var i = 0; i < Palette.THEMES.size(); i++) {
@@ -70,6 +71,7 @@ module ThemeTests {
         return true;
     }
 
+    // A theme colors the icons, but leaves weather and batteries alone.
     (:test)
     function themeColorsIconsButNotWeather(logger as Logger) as Boolean {
         for (var i = 1; i < Palette.THEMES.size(); i++) {
@@ -87,6 +89,8 @@ module ThemeTests {
         return true;
     }
 
+    // An accent colors the digits and every icon, but leaves batteries alone and keeps snow and
+    // clouds white.
     (:test)
     function accentColorsAllButTheBattery(logger as Logger) as Boolean {
         for (var i = 1; i < Palette.ACCENTS.size(); i++) {
@@ -105,6 +109,7 @@ module ThemeTests {
         return true;
     }
 
+    // A saved theme or accent that doesn't exist becomes the default one.
     (:test)
     function badSettingFallsBack(logger as Logger) as Boolean {
         var bad = [null, -1, 99, "1", 1.0, true] as Array<Object?>;
@@ -128,6 +133,7 @@ module ThemeTests {
         return true;
     }
 
+    // A new theme takes the accent off, in the menu and on the phone, and only that once.
     // Puts the old choices back, because the simulator keeps saved settings.
     (:test)
     function pickingAThemeTakesTheAccentOff(logger as Logger) as Boolean {
@@ -170,6 +176,7 @@ module ThemeTests {
         return true;
     }
 
+    // The accent is only taken off when the theme changed and the accent didn't.
     (:test)
     function changingBothOnThePhoneKeepsBoth(logger as Logger) as Boolean {
         Test.assertMessage(Themes.hidesNewTheme(Themes.pair(0, 3), Themes.pair(1, 3)), "only the theme changed");
@@ -179,6 +186,7 @@ module ThemeTests {
         return true;
     }
 
+    // The Theme and Accent menus list every choice, in the order of the tables.
     (:test)
     function menusOfferEveryChoice(logger as Logger) as Boolean {
         if (Palette.THEMES.size() == 1) {

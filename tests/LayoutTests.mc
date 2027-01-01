@@ -56,6 +56,7 @@ module LayoutTests {
         return ok;
     }
 
+    // The widest weather, date, time, values and battery stay inside the round or square screen.
     (:test)
     function rowsFitTheScreen(logger as Logger) as Boolean {
         var weather = px(Layout.WEATHER_SIZE) + px(7) + widthOf("-40°", Rez.Fonts.DateFont);
@@ -137,6 +138,7 @@ module LayoutTests {
             && px(Layout.RIGHT_X) - px(Layout.MIDDLE_X) > px(Layout.SPOT_WIDTH);
     }
 
+    // The longest step count leaves a gap to the values beside it.
     (:test)
     function valuesDoNotTouch(logger as Logger) as Boolean {
         var steps = widthOf("99,999", Rez.Fonts.ValueFont) / 2;

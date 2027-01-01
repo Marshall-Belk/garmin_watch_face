@@ -5,20 +5,63 @@
 # A line sets either stored state (battery, clock, units) or one "ui:" action, never both.
 # State stays until something changes it, so order matters: face-snow-minus-18 shows
 # Fahrenheit only when it runs after face-fahrenheit.
+#
+# The comment right above a state is its text on the results page: what the picture shows and
+# what to look for. "Tests:" names unit tests of the same thing. A state used by a level needs
+# the text.
 
+# Low battery with 24-hour time. Look for a red battery and an hour with two digits.
+# Tests: BatteryTests.colorChangesAtTheRightLevels MetricsTests.time24Hour
 face-low-24h:       battery=8 charging=off time=24 units=metric
+
+# The middle battery color. Look for a yellow battery.
+# Tests: BatteryTests.colorChangesAtTheRightLevels
 face-battery-15:    battery=15 charging=off time=24 units=metric
+
+# Full battery with 12-hour time. Look for a green battery filled to the end and an hour without a leading zero.
+# Tests: BatteryTests.colorChangesAtTheRightLevels MetricsTests.time12Hour
 face-full-12h:      battery=100 charging=off time=12 units=metric
+
+# A watch set to Fahrenheit. Look for a temperature of about 60, not about 17.
+# Tests: MetricsTests.temperature
 face-fahrenheit:    battery=72 charging=off time=12 units=statute
+
+# Rain at 9 degrees. Look for the rain cloud with blue drops, and everything else in its usual place.
+# Tests: IconTests.weatherConditions
 face-rain:          ui:weather --avail on --cond Rain --temp 9
+
+# Snow at -18 Celsius, which is 0 Fahrenheit. Look for the snow cloud and for 0, not -0.
+# Tests: IconTests.weatherConditions MetricsTests.temperature
 face-snow-minus-18: ui:weather --avail on --cond Snow --temp -18
+
+# No weather from the phone. Look for an empty top row, and nothing else moved.
 face-no-weather:    ui:weather --avail off
+
+# Always-on mode. Look for thin cream outlines on pure black, with only the date and time.
 face-always-on:     ui:display aod
 
-# For the battery overview: only the level differs.
+# --- For the battery overview: only the level differs ---
+
+# A full battery. Look for green up to the end, without crossing the outline.
+# Tests: BatteryTests.colorChangesAtTheRightLevels BatteryTests.fillStaysVisibleAndInside
 battery-100:        battery=100 charging=off time=12 units=metric
+
+# The last level that is still green. Look for green. At 19% it turns yellow.
+# Tests: BatteryTests.colorChangesAtTheRightLevels
 battery-20:         battery=20 charging=off time=12 units=metric
+
+# The first level that is yellow. Look for yellow. At 20% it is still green.
+# Tests: BatteryTests.colorChangesAtTheRightLevels
 battery-19:         battery=19 charging=off time=12 units=metric
+
+# The last level that is still yellow. Look for yellow. At 10% it turns red.
+# Tests: BatteryTests.colorChangesAtTheRightLevels
 battery-11:         battery=11 charging=off time=12 units=metric
+
+# The first level that is red. Look for red. At 11% it is still yellow.
+# Tests: BatteryTests.colorChangesAtTheRightLevels
 battery-10:         battery=10 charging=off time=12 units=metric
+
+# An empty battery. Look for a little red, so the warning stays visible.
+# Tests: BatteryTests.colorChangesAtTheRightLevels BatteryTests.fillStaysVisibleAndInside
 battery-0:          battery=0 charging=off time=12 units=metric

@@ -25,6 +25,7 @@ module IconTests {
         return true;
     }
 
+    // A saved icon that doesn't exist, or can't be picked, becomes the default one.
     (:test)
     function badSettingFallsBack(logger as Logger) as Boolean {
         Test.assertEqualMessage(IconData.kindOr(Icons.UV, Icons.HEART), Icons.UV, "a real icon");
@@ -35,7 +36,7 @@ module IconTests {
         return true;
     }
 
-    // A dash is right for a missing reading and wrong for a real zero.
+    // A missing reading shows a dash, and a real zero shows 0.
     (:test)
     function missingReadings(logger as Logger) as Boolean {
         var none = Metrics.NO_DATA;
@@ -57,6 +58,7 @@ module IconTests {
         return true;
     }
 
+    // Distance, wind, altitude, pressure and temperature in metric and in US units.
     (:test)
     function units(logger as Logger) as Boolean {
         Test.assertEqualMessage(IconData.formatDistance(5000, true), "5.0", "km");
@@ -73,6 +75,7 @@ module IconTests {
         return true;
     }
 
+    // Degrees become the right one of eight directions, all the way around.
     (:test)
     function windDirections(logger as Logger) as Boolean {
         Test.assertEqualMessage(IconData.formatBearing(0), "N", "north");
@@ -85,6 +88,7 @@ module IconTests {
         return true;
     }
 
+    // How VO2 max, race times, paces and weekly distance are written.
     (:test)
     function trainingValues(logger as Logger) as Boolean {
         Test.assertEqualMessage(IconData.formatComplication(Icons.VO2_RUN, 48, true), "48", "VO2 max");
@@ -98,6 +102,7 @@ module IconTests {
         return true;
     }
 
+    // A forecast belongs to the right day, also when a day has 23 hours.
     (:test)
     function forecastDays(logger as Logger) as Boolean {
         var day = 86400;
@@ -109,7 +114,7 @@ module IconTests {
         return true;
     }
 
-    // Garmin has 54 conditions, numbered from 0. Every one needs a picture that loads.
+    // Each of Garmin's 54 weather conditions, numbered from 0, has a picture that loads.
     (:test)
     function weatherConditions(logger as Logger) as Boolean {
         for (var condition = 0; condition < 54; condition++) {
