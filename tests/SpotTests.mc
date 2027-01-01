@@ -6,31 +6,31 @@ import Toybox.WatchUi;
 (:test)
 module SpotTests {
 
-    // An emblem missing from every group could never be chosen on the watch.
+    // An icon missing from every group could never be chosen on the watch.
     (:test)
-    function everyEmblemIsInOneGroup(logger as Logger) as Boolean {
+    function everyIconIsInOneGroup(logger as Logger) as Boolean {
         var seen = [] as Array<Number>;
-        for (var group = 0; group < Emblems.GROUP_COUNT; group++) {
-            Test.assert(WatchUi.loadResource(Emblems.groupLabel(group)) != null);
-            var kinds = Emblems.inGroup(group);
+        for (var group = 0; group < Icons.GROUP_COUNT; group++) {
+            Test.assert(WatchUi.loadResource(Icons.groupLabel(group)) != null);
+            var kinds = Icons.inGroup(group);
             for (var i = 0; i < kinds.size(); i++) {
-                Test.assertMessage(seen.indexOf(kinds[i]) < 0, "emblem " + kinds[i] + " is in two groups");
-                var label = Emblems.label(kinds[i]);
-                Test.assertMessage(label != null && WatchUi.loadResource(label) != null, "no name for emblem " + kinds[i]);
+                Test.assertMessage(seen.indexOf(kinds[i]) < 0, "icon " + kinds[i] + " is in two groups");
+                var label = Icons.label(kinds[i]);
+                Test.assertMessage(label != null && WatchUi.loadResource(label) != null, "no name for icon " + kinds[i]);
                 seen.add(kinds[i]);
             }
         }
-        Test.assertEqualMessage(seen.size(), 63, "number of emblems in the menu");
+        Test.assertEqualMessage(seen.size(), 63, "number of icons in the menu");
         return true;
     }
 
     (:test)
     function menuOffersWhatTheWatchHas(logger as Logger) as Boolean {
         var count = 0;
-        for (var group = 0; group < Emblems.GROUP_COUNT; group++) {
-            count += EmblemData.offered(group).size();
+        for (var group = 0; group < Icons.GROUP_COUNT; group++) {
+            count += IconData.offered(group).size();
         }
-        Test.assertEqualMessage(count, WatchValues.AVAILABLE ? 63 : 47, "emblems on offer");
+        Test.assertEqualMessage(count, WatchValues.AVAILABLE ? 63 : 47, "icons on offer");
         return true;
     }
 
@@ -39,37 +39,37 @@ module SpotTests {
     function choiceIsSaved(logger as Logger) as Boolean {
         for (var spot = 0; spot < Spots.COUNT; spot++) {
             var before = Spots.kind(spot);
-            Spots.save(spot, Emblems.UV);
+            Spots.save(spot, Icons.UV);
             var after = Spots.kind(spot);
             Spots.save(spot, before);
-            Test.assertEqualMessage(after, Emblems.UV, "spot " + spot);
+            Test.assertEqualMessage(after, Icons.UV, "spot " + spot);
             Test.assertEqualMessage(Spots.kind(spot), before, "spot " + spot + " restored");
         }
         return true;
     }
 
-    // Every emblem opens an app when held, except these, which Garmin has none for.
+    // Every icon opens an app when held, except these, which Garmin has none for.
     (:test)
-    function emblemsOpenTheirApps(logger as Logger) as Boolean {
-        var none = [Emblems.MOVE_BAR, Emblems.WATCH_TEMP, Emblems.ALARMS, Emblems.PHONE, Emblems.DND,
-                    Emblems.WIFI, Emblems.LTE, Emblems.TONES, Emblems.VIBRATION,
-                    Emblems.NIGHT_MODE] as Array<Number>;
-        for (var group = 0; group < Emblems.GROUP_COUNT; group++) {
-            var kinds = Emblems.inGroup(group);
+    function iconsOpenTheirApps(logger as Logger) as Boolean {
+        var none = [Icons.MOVE_BAR, Icons.WATCH_TEMP, Icons.ALARMS, Icons.PHONE, Icons.DND,
+                    Icons.WIFI, Icons.LTE, Icons.TONES, Icons.VIBRATION,
+                    Icons.NIGHT_MODE] as Array<Number>;
+        for (var group = 0; group < Icons.GROUP_COUNT; group++) {
+            var kinds = Icons.inGroup(group);
             for (var i = 0; i < kinds.size(); i++) {
-                var type = EmblemData.appType(kinds[i]);
+                var type = IconData.appType(kinds[i]);
                 if (none.indexOf(kinds[i]) >= 0) {
-                    Test.assertMessage(type == null, "emblem " + kinds[i] + " has no app");
+                    Test.assertMessage(type == null, "icon " + kinds[i] + " has no app");
                 } else {
-                    Test.assertMessage(type != null && type >= 1 && type <= 42, "emblem " + kinds[i]);
+                    Test.assertMessage(type != null && type >= 1 && type <= 42, "icon " + kinds[i]);
                 }
             }
         }
-        Test.assertMessage(EmblemData.appType(Emblems.HEART) == 18, "HEART");
-        Test.assertMessage(EmblemData.appType(Emblems.STEPS) == 2, "STEPS");
-        Test.assertMessage(EmblemData.appType(Emblems.BOLT) == 23, "BOLT");
-        Test.assertMessage(EmblemData.appType(Emblems.UV) == 8, "UV");
-        Test.assertMessage(EmblemData.appType(Emblems.SLEEP_SCORE) == 42, "SLEEP_SCORE");
+        Test.assertMessage(IconData.appType(Icons.HEART) == 18, "HEART");
+        Test.assertMessage(IconData.appType(Icons.STEPS) == 2, "STEPS");
+        Test.assertMessage(IconData.appType(Icons.BOLT) == 23, "BOLT");
+        Test.assertMessage(IconData.appType(Icons.UV) == 8, "UV");
+        Test.assertMessage(IconData.appType(Icons.SLEEP_SCORE) == 42, "SLEEP_SCORE");
         return true;
     }
 
@@ -111,14 +111,14 @@ module SpotTests {
                                LayoutTests.px(Spots.TOUCH_MARGIN));
     }
 
-    // Holding the emblem or its value counts. The time above, the battery below and the
+    // Holding the icon or its value counts. The time above, the battery below and the
     // neighboring spot don't.
     (:test)
     function touchStaysInItsSpot(logger as Logger) as Boolean {
         var x = LayoutTests.px(Layout.LEFT_X);
         var y = LayoutTests.px(Layout.LEFT_Y);
         var drop = LayoutTests.px(Layout.VALUE_DROP);
-        Test.assertMessage(touchesLeft(x, y + LayoutTests.px(Layout.ICON_SIZE) / 2), "emblem");
+        Test.assertMessage(touchesLeft(x, y + LayoutTests.px(Layout.ICON_SIZE) / 2), "icon");
         Test.assertMessage(touchesLeft(x, y + drop + LayoutTests.px(18)), "value");
         Test.assertMessage(!touchesLeft(x, y - LayoutTests.px(30)), "above");
         Test.assertMessage(!touchesLeft(x, y + drop + LayoutTests.px(60)), "below");

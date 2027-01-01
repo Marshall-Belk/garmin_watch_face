@@ -1,0 +1,6 @@
+id,color,color_64,color_8,color_mono,use
+ink,#111111,#000000,#000000,#000000,Outlines and text. In every drawing.
+white,#FFFFFF,#FFFFFF,#FFFFFF,#FFFFFF,White areas of an icon. A theme or accent tints them.
+gray,#CFC9BC,#AAAAAA,#FFFFFF,#FFFFFF,Gray areas of an icon. Only an accent tints them.
+paper,#FBF5E6,#FFFFAA,#FFFF00,#FFFFFF,"Background. On 64 and 8 colors, the dots mixed into white. Also always-on's lines."
+dim,#B8B3A6,#AAAAAA,#FFFFFF,#FFFFFF,The date in always-on mode.

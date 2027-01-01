@@ -1,0 +1,7 @@
+info face="wx_light_rain" size=17 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=17 base=17 scaleW=512 scaleH=106 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=3
+char id=119 x=265 y=72 width=11 height=7 xoffset=3 yoffset=3 xadvance=17 page=0 chnl=15
+char id=98 x=277 y=72 width=5 height=2 xoffset=6 yoffset=13 xadvance=17 page=0 chnl=15
+char id=107 x=283 y=72 width=13 height=14 xoffset=2 yoffset=2 xadvance=17 page=0 chnl=15

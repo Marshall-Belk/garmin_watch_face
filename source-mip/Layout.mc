@@ -7,16 +7,7 @@ import Toybox.WatchUi;
 // off-white. Small text is larger relative to the screen, because at this pixel count it
 // would be unreadable, and rows move to fit it.
 module Layout {
-    const INK = 0x000000;
     const PEN = 1;
-
-    // The only code that depends on the color count, so it is chosen by tag in
-    // monkey.jungle. The pattern and icons differ too, but those are resources.
-    (:colors8) const GREEN = 0x00FF00;
-    (:colors64) const GREEN = 0x55AA55;
-    (:colors8) const YELLOW = 0xFFFF00;
-    (:colors64) const YELLOW = 0xFFAA00;
-    const RED = 0xFF0000;
 
     const WEATHER_X = 208;
     const WEATHER_Y = 18;
@@ -29,7 +20,7 @@ module Layout {
     const ICON_SIZE = 46;
     const WEATHER_SIZE = 40;
 
-    // The three data spots. Each is an emblem with its value below.
+    // The three data spots. Each is an icon with its value below.
     const LEFT_X = 96;
     const LEFT_Y = 236;
     const MIDDLE_X = 208;

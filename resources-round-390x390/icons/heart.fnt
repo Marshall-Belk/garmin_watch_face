@@ -1,0 +1,6 @@
+info face="heart" size=43 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=43 base=43 scaleW=512 scaleH=502 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=2
+char id=114 x=0 y=0 width=37 height=33 xoffset=3 yoffset=5 xadvance=43 page=0 chnl=15
+char id=107 x=38 y=0 width=39 height=35 xoffset=2 yoffset=4 xadvance=43 page=0 chnl=15

@@ -44,17 +44,17 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Always-on drawing | `fr265` with `display aod`: black background, few lit pixels |
 | Weather | `rain`, `snow`, and `--avail off` (weather disappears, nothing else moves) |
 | Text formatting or null handling in `Metrics` | A unit test |
-| Icons (`design/icons/`) or themes (`design/themes.csv`) | The design page too, see below |
+| Icons, themes or accent colors (`design/`) | `./runtests.cmd look` (for an accent, `./runtests.cmd look-full fr265`), and the design page too, see below |
 | `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd quick`, then `./runtests.cmd quick <watch>` for one watch it affects |
 
 ## Keep the design page current
 
 Marshall's [Fine Line Watch Face](https://claude.ai/artifact/DgoxvnWW25AMz9UYsfyYf2) design page
-shows every icon and theme. Update it in the same task as any change to them:
+shows every icon, theme and accent color. Update it in the same task as any change to them:
 
 1. Read its `project/` files with the claude-artifacts tools into a scratch folder.
 2. Run `python tools/update_design_page.py <that folder>`. It refreshes the tagged icons and
-   colors, and names any new icon or theme that needs a place on the page.
+   colors, and names any icon, theme or accent that has no tag on the page.
 3. Publish only the files that changed, on the version you read. Marshall edits this page by
    hand, so read it again each time and keep those edits.
 
@@ -67,7 +67,8 @@ Neither folder is in Git.
 - **`bin/` is only for builds.** Put no backups, scripts, drafts or pictures there.
 - **`test-output/` is for everything tests produce:** `builds/` (test builds), `results/` (the
   text of each test run on this PC) and `pictures/`. Pictures from the `look` levels go to
-  `pictures/<level>/<watch>/`. Save pictures that check one feature in `pictures/<topic>/`.
+  `pictures/<level>/<watch>/`: `overview*.png`, replaced by every run, and the single pictures
+  in `gallery-<date>/`. Save pictures that check one feature in `pictures/<topic>/`.
 - Test code stays in `tests/`. Never put output there: the compiler reads that folder as source.
 
 ## Simulator pitfalls
@@ -102,7 +103,9 @@ and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the
   `quick` would pass whatever you broke.
 - After a failure, re-run only the watches that failed, one at a time in the same way.
 - Say in your report which watches you tested and which you left to GitHub.
-- `look` and `look-full` close and reopen the simulator. They only save pictures: open them.
+- `look` and `look-full` close and reopen the simulator. They only save pictures: open every
+  `overview*.png`. Accents are only in `look-full`. A new theme or accent is included by itself. For something else that has
+  several looks, add an `[overview.<name>]` to `tests/levels.conf`.
 - Simulator states live in `scenarios.local`. Add one there and name it in a level.
 - New logic comes with a `(:test)` function in `tests/`. Keep reading a sensor and formatting
   its value apart, as `stepsText()` and `formatSteps()` do, so a test can pass in any value.
@@ -111,6 +114,8 @@ and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the
 ## Design rules
 
 - Fine black outlines, colored icons with black outlines, and a simple layout.
+- A theme never changes weather icons. An accent does, but keeps their white. Neither ever
+  changes a battery: its color is a warning.
 - The off-white background stays on **every** watch. If a screen can't show it, find a
   workaround or ask. Never switch to plain white.
 - Always-on mode is cream outlines on black. Garmin allows under 10% of the screen's light.
@@ -123,8 +128,14 @@ and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the
 - Differences between screens belong in `Layout.mc` (`source-amoled/`, `source-mip/`,
   `source-mono/`), not in `if` checks in the view. `monkey.jungle` assigns one to each screen
   size and has no default, so an unlisted size fails to build.
-- `source/Emblems.mc` and `resources/settings/` are generated from `design/emblems.csv`. Never
-  change an emblem's number: watches in use have it saved.
+- **Every color, icon, theme and accent is a row in a table in `design/`.** Change the table and
+  run `tools/build_assets.py` (`... code` when no drawing changed). Never write a color in
+  Monkey C. `README.md` lists the tables. `source/Icons.mc`, `source-*/Palette.mc` and
+  `settings/` are generated from them.
+- Never change the number of an icon, theme or accent: watches in use have it saved.
+- Icons are fonts with one character per color, tinted when drawn. Don't add a picture per
+  theme. `source/IconColors.mc` decides the colors, and `tools/design_tables.py` repeats its
+  rules for the design page, so change both together.
 - Name folders by screen, never by watch. Launcher icon size is the only per-watch difference;
   `launcher-icons/` and the end of `monkey.jungle` handle it.
 - Don't load resources or do slow work on every `onUpdate()`; it runs each second.

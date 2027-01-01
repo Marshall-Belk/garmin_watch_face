@@ -1,0 +1,7 @@
+info face="week_run" size=19 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=19 base=19 scaleW=512 scaleH=106 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=3
+char id=111 x=66 y=18 width=13 height=6 xoffset=3 yoffset=3 xadvance=19 page=0 chnl=15
+char id=119 x=80 y=18 width=13 height=1 xoffset=3 yoffset=10 xadvance=19 page=0 chnl=15
+char id=107 x=94 y=18 width=17 height=16 xoffset=1 yoffset=2 xadvance=19 page=0 chnl=15

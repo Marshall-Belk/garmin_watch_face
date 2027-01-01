@@ -14,3 +14,11 @@ face-rain:          ui:weather --avail on --cond Rain --temp 9
 face-snow-minus-18: ui:weather --avail on --cond Snow --temp -18
 face-no-weather:    ui:weather --avail off
 face-always-on:     ui:display aod
+
+# For the battery overview: only the level differs.
+battery-100:        battery=100 charging=off time=12 units=metric
+battery-20:         battery=20 charging=off time=12 units=metric
+battery-19:         battery=19 charging=off time=12 units=metric
+battery-11:         battery=11 charging=off time=12 units=metric
+battery-10:         battery=10 charging=off time=12 units=metric
+battery-0:          battery=0 charging=off time=12 units=metric

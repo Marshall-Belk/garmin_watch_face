@@ -1,0 +1,7 @@
+info face="wx_heavy_rain" size=26 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=26 base=26 scaleW=512 scaleH=351 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=3
+char id=115 x=445 y=266 width=20 height=23 xoffset=3 yoffset=3 xadvance=26 page=0 chnl=15
+char id=98 x=466 y=266 width=15 height=9 xoffset=6 yoffset=17 xadvance=26 page=0 chnl=15
+char id=107 x=482 y=266 width=21 height=24 xoffset=3 yoffset=2 xadvance=26 page=0 chnl=15

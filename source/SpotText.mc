@@ -2,7 +2,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 
 // Makes a value fit its spot. Three values share a row, so a long one would run into its
-// neighbor, and the longest depend on which emblems the wearer picks.
+// neighbor, and the longest depend on which icons the wearer picks.
 module SpotText {
 
     // The characters in the two number fonts. Matches VALUES in tools/build_assets.py.

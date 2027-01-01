@@ -8,46 +8,45 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.Weather;
 
-// The value under each emblem. Like Metrics, it returns text ready to draw, and "--" for
+// The value under each icon. Like Metrics, it returns text ready to draw, and "--" for
 // anything this watch can't measure or has no reading for. Reading and formatting are kept
 // apart so tests can check the formatting with any value.
 //
-// Values have no units. The emblem says what the number is, and the units are the ones the
+// Values have no units. The icon says what the number is, and the units are the ones the
 // wearer chose in the watch's own settings, so "mi" would only take space from the number.
-module EmblemData {
+module IconData {
 
     const MILE = 1609.344;
     const WINDS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as Array<String>;
 
-    // Two emblems change with their value. The rest are fixed pictures.
-    function picture(kind as Number) as ResourceId {
-        if (kind == Emblems.BATTERY) {
+    // The drawing for a kind. Two of them change with their value.
+    function picture(kind as Number) as Number {
+        if (kind == Icons.BATTERY) {
             return Battery.picture(Metrics.watchBattery());
         }
-        if (kind == Emblems.PHONE && !System.getDeviceSettings().phoneConnected) {
-            return Rez.Drawables.PhoneAway;
+        if (kind == Icons.PHONE && !System.getDeviceSettings().phoneConnected) {
+            return Icons.PHONE_AWAY;
         }
-        var picture = Emblems.picture(kind);
-        return picture != null ? picture : Rez.Drawables.WxUnknown;
+        return kind;
     }
 
     // These change while you look at them. The rest are read once a minute to save battery.
     function isLive(kind as Number) as Boolean {
-        return kind == Emblems.HEART || kind == Emblems.STEPS;
+        return kind == Icons.HEART || kind == Icons.STEPS;
     }
 
     // A setting can hold anything, for example a number from a newer version of the face.
     function kindOr(setting as Object?, fallback as Number) as Number {
-        if (setting instanceof Number && Emblems.picture(setting) != null) {
+        if (setting instanceof Number && Icons.label(setting) != null) {
             return setting;
         }
         return fallback;
     }
 
-    // The emblems of a group that this watch could ever show. Older watches share no
+    // The icons of a group that this watch could ever show. Older watches share no
     // complications, so offering those would only lead to "--".
     function offered(group as Number) as Array<Number> {
-        var kinds = Emblems.inGroup(group);
+        var kinds = Icons.inGroup(group);
         var result = [] as Array<Number>;
         for (var i = 0; i < kinds.size(); i++) {
             if (WatchValues.AVAILABLE || complicationType(kinds[i]) == null) {
@@ -63,24 +62,24 @@ module EmblemData {
             return formatComplication(kind, WatchValues.read(type), !isStatute());
         }
         switch (kind) {
-            case Emblems.HEART: return Metrics.heartRateText();
-            case Emblems.BOLT: return Metrics.bodyBatteryText();
-            case Emblems.STRESS:
-            case Emblems.PULSE_OX:
-            case Emblems.WATCH_TEMP: return historyText(kind);
+            case Icons.HEART: return Metrics.heartRateText();
+            case Icons.BOLT: return Metrics.bodyBatteryText();
+            case Icons.STRESS:
+            case Icons.PULSE_OX:
+            case Icons.WATCH_TEMP: return historyText(kind);
 
-            case Emblems.DATE:
-            case Emblems.WEEKDAY:
-            case Emblems.SUNRISE:
-            case Emblems.SUNSET: return calendarText(kind);
+            case Icons.DATE:
+            case Icons.WEEKDAY:
+            case Icons.SUNRISE:
+            case Icons.SUNSET: return calendarText(kind);
 
-            case Emblems.ALTITUDE:
-            case Emblems.PRESSURE: return barometerText(kind);
+            case Icons.ALTITUDE:
+            case Icons.PRESSURE: return barometerText(kind);
         }
-        if (kind >= Emblems.TEMPERATURE && kind <= Emblems.VISIBILITY) {
+        if (kind >= Icons.TEMPERATURE && kind <= Icons.VISIBILITY) {
             return weatherText(kind);
         }
-        if (kind >= Emblems.BATTERY) {
+        if (kind >= Icons.BATTERY) {
             return watchText(kind);
         }
         return activityText(kind);
@@ -90,25 +89,25 @@ module EmblemData {
         var info = ActivityMonitor.getInfo();
         var metric = !isStatute();
         switch (kind) {
-            case Emblems.STEPS: return Metrics.formatSteps(info.steps);
-            case Emblems.CALORIES: return Metrics.formatSteps(info.calories);
-            case Emblems.DISTANCE: return formatDistance(metres(info.distance), metric);
-            case Emblems.MOVE_BAR: return formatMoveBar(info.moveBarLevel);
-            case Emblems.INTENSITY:
+            case Icons.STEPS: return Metrics.formatSteps(info.steps);
+            case Icons.CALORIES: return Metrics.formatSteps(info.calories);
+            case Icons.DISTANCE: return formatDistance(metres(info.distance), metric);
+            case Icons.MOVE_BAR: return formatMoveBar(info.moveBarLevel);
+            case Icons.INTENSITY:
                 var minutes = info.activeMinutesWeek;
                 return Metrics.formatSteps(minutes == null ? null : minutes.total);
-            case Emblems.FLOORS_UP:
+            case Icons.FLOORS_UP:
                 return Metrics.formatSteps(info has :floorsClimbed ? info.floorsClimbed : null);
-            case Emblems.FLOORS_DOWN:
+            case Icons.FLOORS_DOWN:
                 return Metrics.formatSteps(info has :floorsDescended ? info.floorsDescended : null);
-            case Emblems.RESPIRATION:
+            case Icons.RESPIRATION:
                 return Metrics.formatSteps(info has :respirationRate ? info.respirationRate : null);
-            case Emblems.RECOVERY:
+            case Icons.RECOVERY:
                 var hours = info has :timeToRecovery ? info.timeToRecovery : null;
                 return hours == null ? Metrics.NO_DATA : hours + "h";
-            case Emblems.PUSHES:
+            case Icons.PUSHES:
                 return Metrics.formatSteps(info has :pushes ? info.pushes : null);
-            case Emblems.PUSH_DISTANCE:
+            case Icons.PUSH_DISTANCE:
                 return formatDistance(metres(info has :pushDistance ? info.pushDistance : null), metric);
         }
         return Metrics.NO_DATA;
@@ -118,11 +117,11 @@ module EmblemData {
     function historyText(kind as Number) as String {
         var options = { :period => 3, :order => SensorHistory.ORDER_NEWEST_FIRST };
         var samples = null;
-        if (kind == Emblems.STRESS) {
+        if (kind == Icons.STRESS) {
             if (SensorHistory has :getStressHistory) {
                 samples = SensorHistory.getStressHistory(options);
             }
-        } else if (kind == Emblems.PULSE_OX) {
+        } else if (kind == Icons.PULSE_OX) {
             if (SensorHistory has :getOxygenSaturationHistory) {
                 samples = SensorHistory.getOxygenSaturationHistory(options);
             }
@@ -135,19 +134,19 @@ module EmblemData {
         for (var s = samples.next(); s != null; s = samples.next()) {
             var value = s.data;
             if (value != null) {
-                if (kind == Emblems.WATCH_TEMP) {
+                if (kind == Icons.WATCH_TEMP) {
                     return formatDegrees(value);
                 }
-                return kind == Emblems.PULSE_OX ? formatPercent(value) : value.toNumber().toString();
+                return kind == Icons.PULSE_OX ? formatPercent(value) : value.toNumber().toString();
             }
         }
         return Metrics.NO_DATA;
     }
 
     function calendarText(kind as Number) as String {
-        if (kind == Emblems.DATE || kind == Emblems.WEEKDAY) {
+        if (kind == Icons.DATE || kind == Icons.WEEKDAY) {
             var today = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-            return kind == Emblems.DATE
+            return kind == Icons.DATE
                 ? today.day.toString()  // the month is already at the top of the face
                 : Metrics.DAYS[(today.day_of_week as Number) - 1];
         }
@@ -156,7 +155,7 @@ module EmblemData {
         if (place == null) {
             return Metrics.NO_DATA;
         }
-        var moment = kind == Emblems.SUNRISE
+        var moment = kind == Icons.SUNRISE
             ? Weather.getSunrise(place, Time.now()) : Weather.getSunset(place, Time.now());
         if (moment == null) {
             return Metrics.NO_DATA;
@@ -167,7 +166,7 @@ module EmblemData {
 
     function barometerText(kind as Number) as String {
         var info = Activity.getActivityInfo();
-        if (kind == Emblems.ALTITUDE) {
+        if (kind == Icons.ALTITUDE) {
             var altitude = null as Float?;
             if (info != null) {
                 altitude = info.altitude;
@@ -184,27 +183,27 @@ module EmblemData {
     }
 
     function weatherText(kind as Number) as String {
-        if (kind >= Emblems.DAY_1 && kind <= Emblems.DAY_3) {
-            return forecastText(kind - Emblems.DAY_1 + 1);
+        if (kind >= Icons.DAY_1 && kind <= Icons.DAY_3) {
+            return forecastText(kind - Icons.DAY_1 + 1);
         }
         var now = Weather.getCurrentConditions();
         if (now == null) {
             return Metrics.NO_DATA;
         }
         switch (kind) {
-            case Emblems.TEMPERATURE: return formatDegrees(now.temperature);
-            case Emblems.FEELS_LIKE: return formatDegrees(now.feelsLikeTemperature);
-            case Emblems.HIGH_LOW: return formatHighLow(now.highTemperature, now.lowTemperature, isFahrenheit());
-            case Emblems.RAIN_CHANCE: return formatPercent(now.precipitationChance);
-            case Emblems.HUMIDITY: return formatPercent(now.relativeHumidity);
-            case Emblems.WIND: return formatWind(now.windSpeed, !isStatute());
-            case Emblems.WIND_FROM: return formatBearing(now.windBearing);
-            case Emblems.DEW_POINT: return formatDegrees(now has :dewPoint ? now.dewPoint : null);
-            case Emblems.CLOUD_COVER: return formatPercent(now has :cloudCover ? now.cloudCover : null);
-            case Emblems.UV:
+            case Icons.TEMPERATURE: return formatDegrees(now.temperature);
+            case Icons.FEELS_LIKE: return formatDegrees(now.feelsLikeTemperature);
+            case Icons.HIGH_LOW: return formatHighLow(now.highTemperature, now.lowTemperature, isFahrenheit());
+            case Icons.RAIN_CHANCE: return formatPercent(now.precipitationChance);
+            case Icons.HUMIDITY: return formatPercent(now.relativeHumidity);
+            case Icons.WIND: return formatWind(now.windSpeed, !isStatute());
+            case Icons.WIND_FROM: return formatBearing(now.windBearing);
+            case Icons.DEW_POINT: return formatDegrees(now has :dewPoint ? now.dewPoint : null);
+            case Icons.CLOUD_COVER: return formatPercent(now has :cloudCover ? now.cloudCover : null);
+            case Icons.UV:
                 var uv = now has :uvIndex ? now.uvIndex : null;
                 return uv == null ? Metrics.NO_DATA : Math.round(uv).toNumber().toString();
-            case Emblems.VISIBILITY:
+            case Icons.VISIBILITY:
                 return formatDistance(now has :visibility ? now.visibility : null, !isStatute());
         }
         return Metrics.NO_DATA;
@@ -234,19 +233,19 @@ module EmblemData {
     function watchText(kind as Number) as String {
         var settings = System.getDeviceSettings();
         switch (kind) {
-            case Emblems.BATTERY: return Metrics.watchBattery() + "%";
-            case Emblems.SOLAR:
+            case Icons.BATTERY: return Metrics.watchBattery() + "%";
+            case Icons.SOLAR:
                 var stats = System.getSystemStats();
                 return formatPercent(stats has :solarIntensity ? stats.solarIntensity : null);
-            case Emblems.NOTIFICATIONS: return settings.notificationCount.toString();
-            case Emblems.ALARMS: return settings.alarmCount.toString();
-            case Emblems.PHONE: return formatSwitch(settings.phoneConnected);
-            case Emblems.DND: return formatSwitch(settings has :doNotDisturb ? settings.doNotDisturb : null);
-            case Emblems.WIFI: return formatSwitch(isConnected(settings, :wifi));
-            case Emblems.LTE: return formatSwitch(isConnected(settings, :lte));
-            case Emblems.TONES: return formatSwitch(settings.tonesOn);
-            case Emblems.VIBRATION: return formatSwitch(settings.vibrateOn);
-            case Emblems.NIGHT_MODE:
+            case Icons.NOTIFICATIONS: return settings.notificationCount.toString();
+            case Icons.ALARMS: return settings.alarmCount.toString();
+            case Icons.PHONE: return formatSwitch(settings.phoneConnected);
+            case Icons.DND: return formatSwitch(settings has :doNotDisturb ? settings.doNotDisturb : null);
+            case Icons.WIFI: return formatSwitch(isConnected(settings, :wifi));
+            case Icons.LTE: return formatSwitch(isConnected(settings, :lte));
+            case Icons.TONES: return formatSwitch(settings.tonesOn);
+            case Icons.VIBRATION: return formatSwitch(settings.vibrateOn);
+            case Icons.NIGHT_MODE:
                 return formatSwitch(settings has :isNightModeEnabled ? settings.isNightModeEnabled : null);
         }
         return Metrics.NO_DATA;
@@ -264,27 +263,27 @@ module EmblemData {
     // Garmin's numbers for these. Written out because older watches don't have the names.
     function complicationType(kind as Number) as Number? {
         switch (kind) {
-            case Emblems.SLEEP_SCORE: return 42;
-            case Emblems.NEXT_EVENT: return 12;
-            case Emblems.VO2_RUN: return 24;
-            case Emblems.VO2_BIKE: return 25;
-            case Emblems.TRAINING: return 26;
-            case Emblems.WEEK_RUN: return 19;
-            case Emblems.WEEK_BIKE: return 20;
-            case Emblems.GOLF: return 41;
-            case Emblems.TIME_5K: return 27;
-            case Emblems.TIME_10K: return 28;
-            case Emblems.TIME_HALF: return 29;
-            case Emblems.TIME_FULL: return 30;
-            case Emblems.PACE_5K: return 31;
-            case Emblems.PACE_10K: return 32;
-            case Emblems.PACE_HALF: return 33;
-            case Emblems.PACE_FULL: return 34;
+            case Icons.SLEEP_SCORE: return 42;
+            case Icons.NEXT_EVENT: return 12;
+            case Icons.VO2_RUN: return 24;
+            case Icons.VO2_BIKE: return 25;
+            case Icons.TRAINING: return 26;
+            case Icons.WEEK_RUN: return 19;
+            case Icons.WEEK_BIKE: return 20;
+            case Icons.GOLF: return 41;
+            case Icons.TIME_5K: return 27;
+            case Icons.TIME_10K: return 28;
+            case Icons.TIME_HALF: return 29;
+            case Icons.TIME_FULL: return 30;
+            case Icons.PACE_5K: return 31;
+            case Icons.PACE_10K: return 32;
+            case Icons.PACE_HALF: return 33;
+            case Icons.PACE_FULL: return 34;
         }
         return null;
     }
 
-    // The complication types behind these emblems, for the watch to report changes to.
+    // The complication types behind these icons, for the watch to report changes to.
     function complicationTypes(kinds as Array<Number>) as Array<Number> {
         var types = [] as Array<Number>;
         for (var i = 0; i < kinds.size(); i++) {
@@ -300,7 +299,7 @@ module EmblemData {
     const WEATHER_APP = 8;
     const BATTERY_APP = 1;
 
-    // The complication type whose app opens when the emblem is held. Kept apart from
+    // The complication type whose app opens when the icon is held. Kept apart from
     // complicationType() because the face reads most of these values itself. Null means
     // Garmin offers no app for it.
     function appType(kind as Number) as Number? {
@@ -309,45 +308,45 @@ module EmblemData {
             return type;
         }
         switch (kind) {
-            case Emblems.HEART: return 18;
-            case Emblems.BOLT: return 23;
-            case Emblems.STRESS: return 22;
-            case Emblems.PULSE_OX: return 35;
-            case Emblems.RESPIRATION: return 36;
-            case Emblems.RECOVERY: return 21;
-            case Emblems.STEPS: return 2;
-            case Emblems.CALORIES: return 3;
-            case Emblems.FLOORS_UP: return 4;
-            case Emblems.INTENSITY: return 5;
-            case Emblems.PUSHES: return 40;
-            case Emblems.TEMPERATURE: return 38;
-            case Emblems.HIGH_LOW: return 39;
-            case Emblems.DAY_1: return 9;
-            case Emblems.DAY_2: return 10;
-            case Emblems.DAY_3: return 11;
-            case Emblems.SUNRISE: return 13;
-            case Emblems.SUNSET: return 14;
-            case Emblems.ALTITUDE: return 15;
-            case Emblems.PRESSURE: return 16;
-            case Emblems.BATTERY: return BATTERY_APP;
-            case Emblems.SOLAR: return 37;
-            case Emblems.NOTIFICATIONS: return 17;
-            case Emblems.DATE: return 6;
-            case Emblems.WEEKDAY: return 7;
+            case Icons.HEART: return 18;
+            case Icons.BOLT: return 23;
+            case Icons.STRESS: return 22;
+            case Icons.PULSE_OX: return 35;
+            case Icons.RESPIRATION: return 36;
+            case Icons.RECOVERY: return 21;
+            case Icons.STEPS: return 2;
+            case Icons.CALORIES: return 3;
+            case Icons.FLOORS_UP: return 4;
+            case Icons.INTENSITY: return 5;
+            case Icons.PUSHES: return 40;
+            case Icons.TEMPERATURE: return 38;
+            case Icons.HIGH_LOW: return 39;
+            case Icons.DAY_1: return 9;
+            case Icons.DAY_2: return 10;
+            case Icons.DAY_3: return 11;
+            case Icons.SUNRISE: return 13;
+            case Icons.SUNSET: return 14;
+            case Icons.ALTITUDE: return 15;
+            case Icons.PRESSURE: return 16;
+            case Icons.BATTERY: return BATTERY_APP;
+            case Icons.SOLAR: return 37;
+            case Icons.NOTIFICATIONS: return 17;
+            case Icons.DATE: return 6;
+            case Icons.WEEKDAY: return 7;
 
             // These have no type of their own, so they open the nearest related app.
-            case Emblems.DISTANCE: return 2;
-            case Emblems.FLOORS_DOWN: return 4;
-            case Emblems.PUSH_DISTANCE: return 40;
-            case Emblems.FEELS_LIKE:
-            case Emblems.RAIN_CHANCE:
-            case Emblems.HUMIDITY:
-            case Emblems.DEW_POINT:
-            case Emblems.WIND:
-            case Emblems.WIND_FROM:
-            case Emblems.CLOUD_COVER:
-            case Emblems.UV:
-            case Emblems.VISIBILITY: return WEATHER_APP;
+            case Icons.DISTANCE: return 2;
+            case Icons.FLOORS_DOWN: return 4;
+            case Icons.PUSH_DISTANCE: return 40;
+            case Icons.FEELS_LIKE:
+            case Icons.RAIN_CHANCE:
+            case Icons.HUMIDITY:
+            case Icons.DEW_POINT:
+            case Icons.WIND:
+            case Icons.WIND_FROM:
+            case Icons.CLOUD_COVER:
+            case Icons.UV:
+            case Icons.VISIBILITY: return WEATHER_APP;
         }
         return null;
     }
@@ -360,13 +359,13 @@ module EmblemData {
             return Metrics.NO_DATA;
         }
         var number = value as Numeric;
-        if (kind == Emblems.WEEK_RUN || kind == Emblems.WEEK_BIKE) {
+        if (kind == Icons.WEEK_RUN || kind == Icons.WEEK_BIKE) {
             return formatDistance(number, metric);
         }
-        if (kind >= Emblems.TIME_5K && kind <= Emblems.TIME_FULL) {
+        if (kind >= Icons.TIME_5K && kind <= Icons.TIME_FULL) {
             return formatDuration(number);
         }
-        if (kind >= Emblems.PACE_5K && kind <= Emblems.PACE_FULL) {
+        if (kind >= Icons.PACE_5K && kind <= Icons.PACE_FULL) {
             return formatPace(number, metric);
         }
         return number.toNumber().toString();

@@ -10,10 +10,6 @@ import Toybox.Weather;
 // Layout, and the build picks the right one per watch.
 class FineLineView extends WatchUi.WatchFace {
 
-    // Always-on colors. Only AMOLED watches ever use them.
-    private const CREAM = 0xFBF5E6;
-    private const DIM = 0xB8B3A6;
-
     // Always-on nudges, at least one stroke width apart, so no pixel stays lit.
     private const SHIFTS = [[0, 0], [4, 0], [4, 4], [0, 4], [-4, 4],
                             [-4, 0], [-4, -4], [0, -4], [4, -4]] as Array<Array<Number>>;
@@ -22,18 +18,19 @@ class FineLineView extends WatchUi.WatchFace {
     private var _dateFont as FontType;
     private var _valueFont as FontType;
     private var _smallFont as FontType;
-    // Only loaded for a theme that colors the digits, to save memory on the others.
+    // Only loaded when the digits have a color, to save memory otherwise.
     private var _fillFont as FontType? = null;
     private var _digitColors as Array<Number>? = null;
     private var _theme as Number = 0;
+    private var _accent as Number = 0;
     private var _numberFonts as Array<FontType>;
     private var _wordFonts as Array<FontType>;
 
-    // The three data spots, left to right: which emblem, its picture and its value. Only the
-    // chosen pictures are in memory, so more emblems to choose from cost nothing here.
-    private var _kinds as Array<Number> = [Emblems.HEART, Emblems.STEPS, Emblems.BOLT] as Array<Number>;
-    private var _pictureIds as Array<ResourceId?> = [null, null, null] as Array<ResourceId?>;
-    private var _pictures as Array<BitmapType?> = [null, null, null] as Array<BitmapType?>;
+    // The three data spots, left to right: which icon, its picture and its value. Only the
+    // chosen pictures are in memory, so more icons to choose from cost nothing here.
+    private var _kinds as Array<Number> = [Icons.HEART, Icons.STEPS, Icons.BOLT] as Array<Number>;
+    private var _shown as Array<Number?> = [null, null, null] as Array<Number?>;
+    private var _pictures as Array<IconPicture?> = [null, null, null] as Array<IconPicture?>;
     private var _values as Array<String> = ["", "", ""] as Array<String>;
 
     private var _size as Number = 416;
@@ -45,7 +42,8 @@ class FineLineView extends WatchUi.WatchFace {
     // and cost more to read, so they are refreshed once a minute.
     private var _cachedMinute as Number = -1;
     private var _temperature as String? = null;
-    private var _weatherIcon as BitmapType? = null;
+    private var _weatherShown as Number? = null;
+    private var _weatherIcon as IconPicture? = null;
 
     function initialize() {
         WatchFace.initialize();
@@ -59,20 +57,25 @@ class FineLineView extends WatchUi.WatchFace {
         loadSettings();
     }
 
-    // Called at the start, and again when the wearer picks other emblems, on the watch or on their phone.
+    // Called at the start, and again when the wearer changes something in Customize or on
+    // their phone.
     function loadSettings() as Void {
         for (var i = 0; i < Spots.COUNT; i++) {
             _kinds[i] = Spots.kind(i);
         }
-        _theme = Themes.chosen();
-        _digitColors = ThemeColors.digits(_theme);
-        var fill = _digitColors == null ? null : ThemeColors.fillFont();
+        Themes.settle();
+        _theme = Themes.theme();
+        _accent = Themes.accent();
+        _shown = [null, null, null] as Array<Number?>;
+        _weatherShown = null;
+        _digitColors = IconColors.digits(_theme, _accent);
+        var fill = _digitColors == null ? null : Palette.fillFont();
         _fillFont = fill == null ? null : WatchUi.loadResource(fill) as FontType;
-        WatchValues.follow(EmblemData.complicationTypes(_kinds), method(:onValueChanged));
+        WatchValues.follow(IconData.complicationTypes(_kinds), method(:onValueChanged));
         _cachedMinute = -1;
     }
 
-    // The watch has a new value for a followed emblem. Read it at the next redraw.
+    // The watch has a new value for a followed icon. Read it at the next redraw.
     function onValueChanged() as Void {
         _cachedMinute = -1;
     }
@@ -111,7 +114,7 @@ class FineLineView extends WatchUi.WatchFace {
 
     private function drawFull(dc as Dc) as Void {
         Layout.drawBackground(dc);
-        dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Palette.INK, Graphics.COLOR_TRANSPARENT);
 
         drawWeather(dc);
         centered(dc, Layout.DATE_X, Layout.DATE_Y, _dateFont, Metrics.dateText());
@@ -122,7 +125,7 @@ class FineLineView extends WatchUi.WatchFace {
         drawWatchBattery(dc);
     }
 
-    // A theme's colors go down first, one character at a time, and the outline on top.
+    // The digits' colors go down first, one character at a time, and the outline on top.
     private function drawTime(dc as Dc, text as String) as Void {
         var colors = _digitColors;
         var font = _fillFont;
@@ -133,7 +136,7 @@ class FineLineView extends WatchUi.WatchFace {
                 dc.setColor(Themes.digitColor(colors, i, text.length()), Graphics.COLOR_TRANSPARENT);
                 dc.drawText(x, atY(Layout.TIME_Y), font, text.substring(i, i + 1) as String, Graphics.TEXT_JUSTIFY_LEFT);
             }
-            dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Palette.INK, Graphics.COLOR_TRANSPARENT);
         }
         centered(dc, 208, Layout.TIME_Y, _timeFont, text);
     }
@@ -144,9 +147,9 @@ class FineLineView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         var shift = SHIFTS[System.getClockTime().min % SHIFTS.size()];
-        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Palette.DIM, Graphics.COLOR_TRANSPARENT);
         centered(dc, 208 + shift[0], Layout.DATE_Y + shift[1], _dateFont, Metrics.dateText());
-        dc.setColor(CREAM, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Palette.PAPER, Graphics.COLOR_TRANSPARENT);
         centered(dc, 208 + shift[0], Layout.TIME_Y + shift[1], _timeFont, Metrics.timeText());
     }
 
@@ -157,16 +160,16 @@ class FineLineView extends WatchUi.WatchFace {
             var at = spotPosition(i);
             if (Spots.isTouched(touchX, touchY, at[0], at[1], px(Layout.SPOT_WIDTH),
                                 px(Layout.VALUE_DROP + Spots.VALUE_HEIGHT), px(Spots.TOUCH_MARGIN))) {
-                return EmblemData.appType(_kinds[i]);
+                return IconData.appType(_kinds[i]);
             }
         }
         // Without a forecast there is no weather on the face to hold.
         if (_weatherIcon != null && _temperature != null
                 && isRowTouched(touchX, touchY, Layout.WEATHER_X, Layout.WEATHER_Y, Layout.WEATHER_SIZE)) {
-            return EmblemData.WEATHER_APP;
+            return IconData.WEATHER_APP;
         }
         if (isRowTouched(touchX, touchY, 208, Layout.BATTERY_TEXT_Y, Spots.VALUE_HEIGHT)) {
-            return EmblemData.BATTERY_APP;
+            return IconData.BATTERY_APP;
         }
         return null;
     }
@@ -199,7 +202,7 @@ class FineLineView extends WatchUi.WatchFace {
         var y = at[1];
         var picture = _pictures[spot];
         if (picture != null) {
-            dc.drawBitmap(x - px(Layout.ICON_SIZE) / 2, y, picture);
+            picture.draw(dc, x - px(Layout.ICON_SIZE) / 2, y);
         }
         var width = px(Layout.SPOT_WIDTH);
         var font = SpotText.font(dc, _values[spot], width, _numberFonts, _wordFonts);
@@ -216,7 +219,7 @@ class FineLineView extends WatchUi.WatchFace {
         }
         var textOffset = px(Layout.WEATHER_SIZE) + px(7);
         var x = atX(Layout.WEATHER_X) - (textOffset + dc.getTextWidthInPixels(text, _dateFont)) / 2;
-        dc.drawBitmap(x, atY(Layout.WEATHER_Y), icon);
+        icon.draw(dc, x, atY(Layout.WEATHER_Y));
         dc.drawText(x + textOffset, atY(Layout.WEATHER_TEXT_Y), _dateFont, text, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
@@ -232,7 +235,7 @@ class FineLineView extends WatchUi.WatchFace {
 
         dc.setColor(Battery.color(level), Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(x + 1, y + 1, Battery.fill(level, width - 2, px(6)), height - 2);
-        dc.setColor(Layout.INK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Palette.INK, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(Layout.PEN);
         dc.drawRoundedRectangle(x, y, width, height, px(4));
         dc.drawLine(x + width + px(4), y + height / 3, x + width + px(4), y + height - height / 3);
@@ -241,8 +244,8 @@ class FineLineView extends WatchUi.WatchFace {
 
     private function refreshLiveValues() as Void {
         for (var i = 0; i < _kinds.size(); i++) {
-            if (EmblemData.isLive(_kinds[i])) {
-                _values[i] = EmblemData.text(_kinds[i]);
+            if (IconData.isLive(_kinds[i])) {
+                _values[i] = IconData.text(_kinds[i]);
             }
         }
     }
@@ -254,22 +257,26 @@ class FineLineView extends WatchUi.WatchFace {
         }
         _cachedMinute = minute;
         for (var i = 0; i < _kinds.size(); i++) {
-            _values[i] = EmblemData.text(_kinds[i]);
-            var id = ThemeColors.picture(_theme, _kinds[i]);
-            if (id == null) {
-                id = EmblemData.picture(_kinds[i]);
-            }
-            if (id != _pictureIds[i]) {
-                _pictureIds[i] = id;
-                _pictures[i] = WatchUi.loadResource(id) as BitmapType;
+            _values[i] = IconData.text(_kinds[i]);
+            var icon = IconData.picture(_kinds[i]);
+            if (icon != _shown[i]) {
+                _shown[i] = icon;
+                // Let go of the old picture first, so the two are never in memory together.
+                _pictures[i] = null;
+                _pictures[i] = new IconPicture(icon, _theme, _accent);
             }
         }
         _temperature = null;
-        _weatherIcon = null;
         var now = Weather.getCurrentConditions();
-        if (now != null) {
-            _temperature = Metrics.temperatureText(now);
-            _weatherIcon = WatchUi.loadResource(Metrics.weatherIcon(now)) as BitmapType;
+        if (now == null) {
+            return;
+        }
+        _temperature = Metrics.temperatureText(now);
+        var weather = Metrics.weatherIcon(now);
+        if (weather != _weatherShown) {
+            _weatherShown = weather;
+            _weatherIcon = null;
+            _weatherIcon = new IconPicture(weather, _theme, _accent);
         }
     }
 

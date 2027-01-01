@@ -1,0 +1,8 @@
+info face="golf" size=50 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=50 base=50 scaleW=512 scaleH=665 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=4
+char id=103 x=350 y=139 width=40 height=39 xoffset=5 yoffset=5 xadvance=50 page=0 chnl=15
+char id=114 x=391 y=139 width=18 height=32 xoffset=20 yoffset=5 xadvance=50 page=0 chnl=15
+char id=119 x=410 y=139 width=8 height=8 xoffset=30 yoffset=29 xadvance=50 page=0 chnl=15
+char id=107 x=419 y=139 width=44 height=42 xoffset=3 yoffset=3 xadvance=50 page=0 chnl=15

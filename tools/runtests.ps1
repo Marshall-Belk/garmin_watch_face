@@ -20,6 +20,7 @@ function Stop-WithError([string]$Message) {
 
 # --- read the levels ---------------------------------------------------------
 $levels = [ordered]@{}
+$overviews = @{}
 $current = $null
 foreach ($line in Get-Content -LiteralPath 'tests/levels.conf') {
     $line = ($line -replace '#.*', '').Trim()
@@ -27,7 +28,10 @@ foreach ($line in Get-Content -LiteralPath 'tests/levels.conf') {
     if ($line -match '^\[([\w-]+)\]$') {
         $current = [ordered]@{}
         $levels[$Matches[1]] = $current
-    } elseif ($null -ne $current -and $line -match '^(build|unit|export|pictures\.\w+)\s*=\s*(.+)$') {
+    } elseif ($line -match '^\[overview\.([\w-]+)\]$') {
+        $current = [ordered]@{}
+        $overviews[$Matches[1]] = $current
+    } elseif ($null -ne $current -and $line -match '^(build|unit|export|pictures\.\w+|overviews|scenarios|setting|skip|state)\s*=\s*(.+)$') {
         $current[$Matches[1]] = @($Matches[2] -split '\s+')
     } else {
         Stop-WithError "tests/levels.conf has a line I can't read: $line"
@@ -66,14 +70,7 @@ function Invoke-Garmin([string]$Step, [string]$Device) {
     $command = if ($Step -eq 'unit') { 'test' } else { $Step }
     return Invoke-Program $ciqkit @(@($command, $Device) | Where-Object { $_ })
 }
-function Invoke-Pictures([string]$Device, [string[]]$Scenarios) {
-    # Build first: ciqkit takes pictures of the last build, even an old one.
-    if (-not (Invoke-Garmin 'build' $Device)) { return $false }
-    $env:CIQKIT_DEVICE_DEFAULT = $Device
-    $env:CIQKIT_SHOT_DIR = Join-Path $root "test-output\pictures\$Level\$Device"
-    try { return Invoke-Program $ciqkit (@('sim', 'gallery') + $Scenarios) }
-    finally { Remove-Item Env:CIQKIT_DEVICE_DEFAULT, Env:CIQKIT_SHOT_DIR }
-}
+if (-not $image) { . (Join-Path $PSScriptRoot 'pictures.ps1') }
 
 # --- run every step, even after a failure, so one run shows all the problems ---
 $results = @()
@@ -100,17 +97,22 @@ foreach ($step in 'build', 'unit') {
         Add-Result "$step $device" (Invoke-Garmin $step $device)
     }
 }
+$subjects = @($plan['overviews'] | Where-Object { $_ })
+foreach ($name in $subjects) {
+    if (-not $overviews.Contains($name)) { Stop-WithError "level '$Level' wants an overview '$name', but tests/levels.conf has no [overview.$name]" }
+    if (-not ($overviews[$name].scenarios -or ($overviews[$name].setting -and $overviews[$name].state))) { Stop-WithError "[overview.$name] in tests/levels.conf needs scenarios, or a setting and a state" }
+}
 foreach ($key in $pictures) {
     $device = $key.Substring('pictures.'.Length)
     Write-Host "`n==> pictures $device"
-    Add-Result "pictures $device" (Invoke-Pictures $device $plan[$key])
+    foreach ($part in Invoke-Pictures $device $plan[$key] $subjects) { Add-Result $part.Name $part.Passed }
 }
 
 $failed = @($results | Where-Object { -not $_.Passed })
 Write-Host "`n==> Level '$Level'"
 foreach ($r in $results) { Write-Host "  $(if ($r.Passed) { 'ok    ' } else { 'FAILED' }) $($r.Name)" }
 if (-not $image -and $results.Name -like 'unit *') { Write-Host 'The text of each test run is in test-output\results.' }
-if ($pictures) { Write-Host "Pictures are in test-output\pictures\$Level. Taking them proves nothing: look at them." }
+if ($pictures) { Write-Host "Overviews are in test-output\pictures\$Level\<watch>, single pictures in the gallery folder there. Taking them proves nothing: look at them." }
 if ($results.Count -eq 0) { Stop-WithError "level '$Level' has nothing to run" }
 if ($failed) { Write-Host "$($failed.Count) of $($results.Count) steps failed."; exit 1 }
 Write-Host "All $($results.Count) steps passed."

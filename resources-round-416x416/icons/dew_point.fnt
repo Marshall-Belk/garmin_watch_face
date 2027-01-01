@@ -1,0 +1,7 @@
+info face="dew_point" size=46 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=46 base=46 scaleW=512 scaleH=573 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=3
+char id=103 x=97 y=261 width=35 height=36 xoffset=6 yoffset=6 xadvance=46 page=0 chnl=15
+char id=98 x=133 y=261 width=12 height=17 xoffset=29 yoffset=25 xadvance=46 page=0 chnl=15
+char id=107 x=146 y=261 width=40 height=38 xoffset=3 yoffset=5 xadvance=46 page=0 chnl=15

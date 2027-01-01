@@ -1,0 +1,8 @@
+info face="watch_temp" size=19 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=19 base=19 scaleW=512 scaleH=106 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=4
+char id=115 x=500 y=18 width=3 height=15 xoffset=8 yoffset=2 xadvance=19 page=0 chnl=15
+char id=119 x=0 y=36 width=9 height=9 xoffset=5 yoffset=5 xadvance=19 page=0 chnl=15
+char id=114 x=10 y=36 width=1 height=1 xoffset=9 yoffset=11 xadvance=19 page=0 chnl=15
+char id=107 x=12 y=36 width=13 height=17 xoffset=3 yoffset=1 xadvance=19 page=0 chnl=15

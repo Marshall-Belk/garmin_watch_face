@@ -19,7 +19,8 @@ class FineLineApp extends Application.AppBase {
 
     // The Customize menu that some watches show for a watch face.
     function getSettingsView() as [Views] or [Views, InputDelegates] or Null {
-        return [new SpotMenu(), new SpotMenuDelegate()];
+        var menu = new SpotMenu();
+        return [menu, new SpotMenuDelegate(menu)];
     }
 
     // Called by the watch after a change on the phone, and by our own menu.

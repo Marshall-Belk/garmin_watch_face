@@ -23,6 +23,7 @@
 Fine Line is written in Monkey C, Garmin's language for watch apps.
 
 - **Three spots you choose yourself.** Each one shows any of 63 kinds of data, from heart rate and steps to weather, training and race times. They start as heart rate, steps and Body Battery.
+- **Themes and accent colors.** Pick an ice cream theme (Vanilla, Sherbet or Blueberry Swirl), or one of eight accent colors for the time and every icon.
 - **A battery that changes color.** Green from 20%, yellow from 11 to 19%, red at 10% and below.
 - **Weather and the date** at the top. The temperature follows your watch's own units.
 - **An always-on version** for AMOLED watches: the same outlines in cream on black, to save power.
@@ -106,7 +107,7 @@ It leaves out debugging information and optimizes the code, so you test what a w
 
 ### 3. Choose your data
 
-In the watch face menu, pick **Customize**, then a spot, a group and an emblem:
+In the watch face menu, pick **Customize**, then a spot, a group and an icon. **Theme** and **Accent color** are [further down](#4-choose-your-colors).
 
 | Group | Examples |
 | --- | --- |
@@ -118,11 +119,20 @@ In the watch face menu, pick **Customize**, then a spot, a group and an emblem:
 
 `--` means your watch doesn't measure that, or has no reading yet. Older watches (before Connect IQ 4.2) can't show the training values, sleep score or next event.
 
-**Press and hold an emblem** to open the watch's own app for it, such as heart rate or steps. The weather at the top and the battery at the bottom work too. An emblem without an app of its own opens the closest one: wind opens the weather, for example. It needs a touchscreen and Connect IQ 4.2 or newer, and which apps exist depends on the watch.
+**Press and hold an icon** to open the watch's own app for it, such as heart rate or steps. The weather at the top and the battery at the bottom work too. An icon without an app of its own opens the closest one: wind opens the weather, for example. It needs a touchscreen and Connect IQ 4.2 or newer, and which apps exist depends on the watch.
 
 These open nothing, because Garmin has no app to offer for them: move bar, watch sensor temperature, alarms, phone connection, do not disturb, Wi-Fi, LTE, tones, vibration and night mode.
 
 The phone app's settings normally work only for faces installed from the store, so set up a USB copy on the watch.
+
+### 4. Choose your colors
+
+**Customize** also has:
+
+- **Theme:** Vanilla (the original look, with empty digits), Sherbet or Blueberry Swirl. A theme colors the digits and the three icons. The weather at the top keeps its own colors.
+- **Accent color:** one color for the digits and every icon, including the weather. It goes over the theme, and picking a theme takes it off again. **Theme colors** means no accent.
+
+The battery never changes with either, because its color is a warning. The Forerunner 55 offers five of the eight accents, because its screen can't tell the others apart.
 
 ## Add to it
 
@@ -139,10 +149,11 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 
 | To change | Edit |
 | --- | --- |
-| Colors and positions | `Layout.mc` in `source-amoled/` (full color) or `source-mip/` (64 and 8 colors) |
-| What a value says | `source/EmblemData.mc`, or `source/Metrics.mc` for the time, date and main sensors |
+| Positions and sizes | `Layout.mc` in `source-amoled/` (full color) or `source-mip/` (64 and 8 colors) |
+| What a value says | `source/IconData.mc`, or `source/Metrics.mc` for the time, date and main sensors |
 | When the battery changes color | `source/Battery.mc` |
-| An icon, or add a new emblem | `design/icons/`, then [run the script](#icons-one-drawing-every-screen-size) |
+| An icon, or add one | `design/icons/` and `design/icons.csv`, then [run the script](#icons-one-drawing-every-screen-size) |
+| A theme, an accent or any color, or add one | The [tables in `design/`](#colors-five-tables), then run the script |
 | The launcher icon | `design/launcher_icon.svg`, then run the script |
 | Which watches are tested, and when | `tests/levels.conf` |
 
@@ -160,7 +171,7 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 | Folder | What's in it |
 | --- | --- |
 | `source*/` | The code. The `source-...` folders hold what differs between screens and watches. |
-| `design/` | The artwork you edit: icons, font and the list of emblems |
+| `design/` | The artwork you edit: icons, font, and the tables of icons, themes and colors |
 | `resources-<shape>-<size>/` | Images and fonts for one screen size, **generated** from `design/` |
 | `tools/` | The script that generates them, and the test runner |
 | `tests/` | The unit tests and the test levels |
@@ -187,36 +198,51 @@ garmin_watch_face\
 │   ├── FineLineView.mc           draws the screen
 │   ├── FineLineDelegate.mc       opens the matching app when an icon is held
 │   ├── Metrics.mc                time, date, weather and main sensors, as text
-│   ├── EmblemData.mc             the value under each emblem, as text
-│   ├── Emblems.mc                GENERATED: the list of emblems
-│   ├── Spots.mc                  which emblem each of the three spots shows
+│   ├── IconData.mc               the value under each icon, as text
+│   ├── Icons.mc                  GENERATED: the list of icons and their layers
+│   ├── IconPicture.mc            one icon, loaded, colored and ready to draw
+│   ├── IconColors.mc             which color each part of an icon gets
+│   ├── Themes.mc                 the chosen theme and accent color
+│   ├── Spots.mc                  which icon each of the three spots shows
 │   ├── SpotText.mc               fits a value into its spot
 │   ├── SpotMenus.mc              the Customize menu on the watch
 │   └── Battery.mc                which battery level gets which color
-├── source-amoled\Layout.mc       colors and positions: full-color screens
-├── source-mip\Layout.mc          the same for 64 and 8-color screens
-├── source-mono\Layout.mc         the same for black and white (not in use yet)
+├── source-amoled\                full-color screens
+│   ├── Layout.mc                 positions and sizes
+│   └── Palette.mc                GENERATED: every color these screens use
+├── source-mip\                   the same two files for 64 and 8-color screens
+├── source-mono\                  the same for black and white (not in use yet)
 ├── source-complications\         training values, sleep score and next event, on newer watches
 ├── source-no-complications\      a stand-in for watches before Connect IQ 4.2
 │
 ├── design\                       THE ARTWORK YOU EDIT
 │   ├── icons\*.svg               87 drawings, one per icon
-│   ├── emblems.csv               every emblem: saved number, picture, menu group, label
+│   ├── theme_icons\*.svg         the ice creams in the Theme menu
+│   ├── icons.csv                 every icon: saved number, drawing, menu group, label, coloring
+│   ├── themes.csv                the themes: saved number, name, digit colors
+│   ├── theme_colors.csv          each theme's version of the eight drawing colors
+│   ├── accents.csv               the accent colors
+│   ├── fixed_colors.csv          ink, white, gray and the background
 │   ├── launcher_icon.svg         the icon in the watch's own menus
 │   └── Fredoka.woff2             the font
 ├── tools\
 │   ├── build_assets.py           turns design\ into the generated files
+│   ├── design_tables.py          reads and checks the tables in design\
+│   ├── update_design_page.py     brings Marshall's design page up to date
 │   ├── runtests.ps1              does the work for runtests.cmd
+│   ├── pictures.ps1              takes the pictures for look and look-full, and joins them
 │   └── garmin-linux.sh           runs one test step on GitHub
 ├── resources-<shape>-<size>\     GENERATED: one folder per screen size, 15 in total
-│   ├── drawables\                every icon as a PNG
-│   └── fonts\                    the fonts as pictures
+│   ├── icons\                    every icon as a small font
+│   ├── fonts\                    the text fonts as pictures
+│   ├── drawables\                the Theme menu's drawings and the launcher icon
+│   └── settings\                 the theme and accent lists in the phone app
 ├── launcher-icons\<N>px\         GENERATED: launcher icons for watches that need another size
 ├── resources\
 │   ├── strings\                  the app name
-│   └── settings\                 GENERATED: the settings menu in the phone app
+│   └── settings\                 GENERATED: the phone app's settings menu, and all names
 │
-├── tests\                        34 unit tests, and levels.conf, which defines the test levels
+├── tests\                        39 unit tests, and levels.conf, which defines the test levels
 ├── .github\workflows\test.yml    runs push and full on GitHub
 ├── store\                        store text and images
 ├── bin\                          builds, not in Git, recreated as needed
@@ -232,7 +258,7 @@ Three of the 15 screen folders, `resources-semioctagon-*`, are for the Instincts
 
 ### Icons: one drawing, every screen size
 
-Each icon is drawn once, as an SVG in `design/icons/`. One command turns it into a PNG for every screen size:
+Each icon is drawn once, as an SVG in `design/icons/`. One command turns it into a small font for every screen size, with one character per color, so the watch can [color it itself](#colors-five-tables):
 
 ```bat
 python tools\build_assets.py
@@ -273,7 +299,7 @@ Using the heart as the example, from this project's folder:
    ciqkit sim launch fr265
    ```
 
-3. **Generate every size.** This takes about a minute:
+3. **Generate every size.** This takes one to two minutes:
 
    ```bat
    python tools\build_assets.py
@@ -281,11 +307,11 @@ Using the heart as the example, from this project's folder:
 
    The script always redraws every icon and font for the sizes it runs, since it has no option for a single icon.
 
-4. **Keep only your icon.** Another version of Chromium can redraw a few other files with differences too small to see. Stage yours, then undo the rest:
+4. **Keep only the icons.** Another version of Chromium can redraw the text fonts and launcher icons with differences too small to see. Stage the icons, then undo the rest:
 
    ```bat
-   git add design\icons\heart.svg "resources-*/drawables/heart.png"
-   git restore "resources-*"
+   git add design\icons "resources-*/icons/*"
+   git restore "resources-*" "launcher-icons/*"
    ```
 
    `git restore` discards every change in those folders that you haven't staged. That's safe if you never edit them by hand.
@@ -295,17 +321,17 @@ Using the heart as the example, from this project's folder:
 </details>
 
 <details>
-<summary><b>Add a new emblem, step by step</b></summary>
+<summary><b>Add a new icon, step by step</b></summary>
 
-1. **Save the drawing** as `design\icons\cadence.svg`, for example. Copy an existing icon as a starting point: a 24 x 24 `viewBox`, `#111111` outlines, and only colors listed under `MIP64` in the script. Other colors have no planned match on simpler screens.
-2. **Add a row to `design\emblems.csv`** with the next unused number, such as `63,cadence,activity,Cadence`. The second column is the file name without `.svg`. Never reuse or change a number, because watches in use have it saved.
-3. **Run `python tools\build_assets.py`.** Besides the PNGs, it updates `source\Emblems.mc` and the phone settings menu.
-4. **Read its value** in `source\EmblemData.mc`. Until you do, it won't show the right data.
-5. **Update the emblem counts** in `tests\EmblemTests.mc` and `tests\SpotTests.mc`, then run `runtests quick`.
-6. **Stage the new files.** If you undo stray changes with `git restore`, as in "Change an icon", first stage the new PNGs *and* the lists that name them:
+1. **Save the drawing** as `design\icons\cadence.svg`, for example. Copy an existing icon as a starting point: a 24 x 24 `viewBox`, `#111111` outlines, and only the colors in `vanilla`'s rows of `design\theme_colors.csv`, white and the gray in `fixed_colors.csv`. The script stops if it finds another.
+2. **Add a row to `design\icons.csv`** with the next unused number, such as `63,cadence,activity,Cadence,themed`. The second column is the file name without `.svg`. The last says how it is colored: `themed`, `weather` (only an accent changes it) or `status` (nothing does). Never reuse or change a number, because watches in use have it saved.
+3. **Run `python tools\build_assets.py`.** It also updates `source\Icons.mc` and the phone settings menu.
+4. **Read its value** in `source\IconData.mc`. Until you do, it won't show the right data.
+5. **Update the icon counts** in `tests\IconTests.mc` and `tests\SpotTests.mc`, then run `runtests quick`.
+6. **Stage the new files** before undoing stray changes, as in "Change an icon":
 
    ```bat
-   git add design source tests resources "resources-*/drawables/cadence.png" "resources-*/drawables/drawables.xml"
+   git add design source tests resources "resources-*/icons/*"
    ```
 
 </details>
@@ -317,33 +343,80 @@ Using the heart as the example, from this project's folder:
 
 **Why a script instead of exporting by hand?** Size isn't the only difference. Screens with few colors need each color swapped for one they can show, and a black outline that survives without smooth edges. Doing that by hand 15 times per icon would soon go wrong.
 
-**How the size is chosen:** the design is 416 px wide and an emblem takes 46 px of it. On a 208 px screen, half as wide, it becomes 23 px. Weather icons (`wx_...`) take 34 px of the design, or 40 on screens under 300 px so they stay readable.
+**Why fonts instead of pictures?** A watch can't recolor a picture, but it can draw text in any color. One picture per look would be 11 looks x 87 icons x 15 screen sizes, over 14,000 files. As a font, each color of an icon is a character, drawn on top of each other with the outline last. Each color reaches a little under the outline, so no background shows in between.
+
+**How the size is chosen:** the design is 416 px wide and an icon takes 46 px of it. On a 208 px screen, half as wide, it becomes 23 px. Weather icons (`wx_...`) take 34 px of the design, or 40 on screens under 300 px so they stay readable.
+
+</details>
+
+### Colors: five tables
+
+Every color is in a table in `design/`, and nowhere in the code. Each fact is in one place, and the script writes the rest: `Palette.mc`, `Icons.mc`, and the menus on the watch and the phone.
+
+| Table | One row for each | Columns |
+| --- | --- | --- |
+| `icons.csv` | Drawing | `number`, `icon` (its file), `group`, `label`, `coloring`. Without a number it can't be picked, like the rain icon. |
+| `themes.csv` | Theme | `number`, `id`, `label`, `digits` (five colors, or none for empty digits) |
+| `theme_colors.csv` | Theme and drawing color | `theme`, `slot` (`red`, `blue`...), `color`, `pale`. `vanilla` has the colors used in the drawings themselves. |
+| `accents.csv` | Accent color | `number`, `id`, `label`, `color`, `second` |
+| `fixed_colors.csv` | Color that no theme changes | `id`, `color`, `use` |
+
+Columns ending in `_64`, `_8` and `_mono` hold the version for screens with that many colors. The script checks all tables first and says which row is wrong.
+
+**How an icon gets its colors** (`source/IconColors.mc`):
+
+| | First color in the drawing | Other colors | White | Gray |
+| --- | --- | --- | --- | --- |
+| Theme | The theme's version | The theme's version | Pale version of the first color | Stays |
+| Accent | The accent | 62% white mixed in | 80% white, but pure white in weather icons | 75% white |
+
+On 64 and 8 colors an accent's other colors and gray use `second` from the table, and white stays white.
+
+<details>
+<summary><b>Add a theme, step by step</b></summary>
+
+1. **Add a row to `design\themes.csv`** with the next unused number, such as `3,mint,Mint Chip,...`, and the colors of the time: first digit, second digit, colon, third, fourth.
+2. **Add its eight rows to `design\theme_colors.csv`**, one per slot. For 64 colors, use only `00`, `55`, `AA` and `FF` in each part. For 8 colors, only `00` and `FF`.
+3. **Draw its ice cream** as `design\theme_icons\mint.svg`. Copy another one. It has a cream rim, because the menu is black.
+4. **Run `python tools\build_assets.py`**, and undo stray changes as in "Change an icon". Stage `"resources-*/drawables/*"` and `"resources-*/settings/*"` too.
+5. **Look at it** on `fr265`, `fenix7` and `fr55`. Pale colors that look different on a PC can be the same on 64 colors.
+
+No code changes.
+
+</details>
+
+<details>
+<summary><b>Add an accent color, or change any color</b></summary>
+
+1. **Edit the table.** A new accent is a row in `design\accents.csv` with the next unused number. Leave its `_64` or `_8` columns empty to leave it out on those screens, if it would look like another one.
+2. **Run `python tools\build_assets.py code`.** It takes a second and draws nothing. A color used in the drawings or the ice creams needs the full run, without `code`.
+3. **Run `runtests quick`.** It fails if two accents have the same color on a screen.
 
 </details>
 
 ## Test it
 
-There are 34 unit tests. Each level runs all 34 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
+There are 39 unit tests. Each level runs all 39 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
 
 ```mermaid
 flowchart TD
     work["You or an agent<br/>change something"] --> quick
-    quick["<b>quick</b>, on your PC<br/>34 tests x 3 watches = <b>102 test runs</b><br/>about 25 seconds"]
+    quick["<b>quick</b>, on your PC<br/>39 tests x 3 watches = <b>117 test runs</b><br/>about 25 seconds"]
     quick -->|"push to a branch"| push
-    push["<b>push</b>, on GitHub<br/>34 tests x 6 watches = <b>204 test runs</b><br/>about 3 minutes"]
+    push["<b>push</b>, on GitHub<br/>39 tests x 6 watches = <b>234 test runs</b><br/>about 3 minutes"]
     push -->|"merge into main"| full
-    full["<b>full</b>, on GitHub<br/>34 tests x 12 watches = <b>408 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
+    full["<b>full</b>, on GitHub<br/>39 tests x 12 watches = <b>468 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
     work -.->|"only if the look changed"| look
-    look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>4 or 21 pictures</b><br/>a person checks them"]
+    look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>13 or 86 pictures</b>, joined into overviews<br/>a person checks them"]
 ```
 
 | Level | Starts when | Watches | Test runs | Release builds | Pictures | Time |
 | --- | --- | --- | --- | --- | --- | --- |
-| `quick` | You run it | 3: `fr265` `vivoactive5` `fr55` | 93 | none | none | About 25 s |
-| `push` | GitHub, on every push to a branch | 6: those, plus `fenix7` `venux1` `fenix9pro51mm` | 186 | none | none | About 3 min |
-| `full` | GitHub, on every merge or push to `main` | 12: one per screen size | 372 | All 91 | none | About 6 to 7 min |
-| `look` | You run it | 1: `fr265` | none | none | 4 | Not timed |
-| `look-full` | You run it | 4: one per kind of screen | none | none | 21 | Not timed |
+| `quick` | You run it | 3: `fr265` `vivoactive5` `fr55` | 117 | none | none | About 25 s |
+| `push` | GitHub, on every push to a branch | 6: those, plus `fenix7` `venux1` `fenix9pro51mm` | 234 | none | none | About 3 min |
+| `full` | GitHub, on every merge or push to `main` | 12: one per screen size | 468 | All 91 | none | About 6 to 7 min |
+| `look` | You run it | 1: `fr265` | none | none | 13 | About 2.5 min |
+| `look-full` | You run it | 4: one per kind of screen | none | none | 86 | About 19 min |
 
 ### Run the tests
 
@@ -353,30 +426,30 @@ From this project's folder:
 | --- | --- |
 | `runtests` | Lists the levels |
 | `runtests quick` | Runs a level |
-| `runtests quick fenix7` | Runs the 34 tests on one other watch instead |
+| `runtests quick fenix7` | Runs the 39 tests on one other watch instead |
 
 In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before merging, open Tests on GitHub's Actions page, choose **Run workflow** and pick the branch. That's worth doing for a risky change, because `full` otherwise runs only once the change is on main.
 
 On your PC, the text of each run is saved in `test-output\results\`, one file per watch and run, such as `fr265-20261230-143000.log`. Failed runs are saved too.
 
 <details>
-<summary><b>What the 34 tests check</b></summary>
+<summary><b>What the 39 tests check</b></summary>
 
 | File | Tests | What they check |
 | --- | --- | --- |
-| `tests/EmblemTests.mc` | 8 | All 63 kinds of data have a picture and a value, units, wind direction, race times, forecast days, weather conditions, missing readings, bad settings |
+| `tests/IconTests.mc` | 8 | All 63 kinds of data have a picture and a value, units, wind direction, race times, forecast days, weather conditions, missing readings, bad settings |
 | `tests/LayoutTests.mc` | 5 | The longest values fit in every spot without being cut, touching each other or leaving the screen |
 | `tests/MetricsTests.mc` | 5 | How the time, date, steps and temperature are written |
 | `tests/BatteryTests.mc` | 4 | The color changes at exactly the right percentages, and the fill stays visible |
-| `tests/SpotTests.mc` | 6 | The Customize menu offers the right emblems and saves the choice, every emblem opens the right app, and holding something reacts only there |
-| `tests/ThemeTests.mc` | 6 | The original look stays the default, Sorbet has all its colors and pictures, and the theme choice is saved |
+| `tests/SpotTests.mc` | 6 | The Customize menu offers the right icons and saves the choice, every icon opens the right app, and holding something reacts only there |
+| `tests/ThemeTests.mc` | 11 | Vanilla stays the default, every theme and accent is complete, what each may and may not color, the menus, saved choices, and a new theme taking the accent off |
 
 </details>
 
 <details>
 <summary><b>Where the times come from</b></summary>
 
-`push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. `quick` and `full` are estimates. `quick` comes from the times of its builds on one PC. `full` last took 5 min 50 s, when there were only 7 tests.
+`push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. `quick` and `full` are estimates. `quick` comes from the times of its builds on one PC. `full` last took 5 min 50 s, when there were only 7 tests. `look` took 2 min 24 s and `look-full` 19 min 16 s on January 1, 2027, about 11 to 13 s per picture, most of it waiting for the simulator.
 
 </details>
 
@@ -386,15 +459,27 @@ Unit tests save no pictures. The two `look` levels do, and only on your PC. The 
 
 | Command | What it saves |
 | --- | --- |
-| `runtests look` | 4 pictures of the Forerunner 265 |
-| `runtests look-full` | 21 pictures: `fr265`, `venux1`, `fenix7` and `fr55` |
-| `runtests look-full fr55` | Only the pictures of one of those watches |
+| `runtests look` | The Forerunner 265: 13 pictures, joined into 3 overviews. No accent colors, to keep it quick |
+| `runtests look-full` | `fr265`, `venux1`, `fenix7` and `fr55`: 86 pictures, joined into 4 overviews for each watch |
+| `runtests look-full fr265` | Only one of those watches. Use this after changing an accent color |
 
-They are saved in **`test-output\pictures\<level>\<watch>\gallery-<date>-<time>\`**.
+**Start with the overviews**, in `test-output\pictures\<level>\<watch>\`. Each joins several pictures into one, with a name under each. Every run replaces them.
+
+| File | What it shows |
+| --- | --- |
+| `overview.png` | The ordinary states, such as low battery, rain and always-on |
+| `overview-battery.png` | 100, 20, 19, 11, 10 and 0%: both sides of each color change |
+| `overview-themes.png` | Every theme |
+| `overview-accents.png` | Every accent color that watch offers. Only in `look-full` |
+
+The single pictures are next to them in `gallery-<date>-<time>\`, one folder per run.
 
 - **Open the pictures.** A level that says "ok" only means they were saved, not that they look right.
+- **If a picture is missing**, that overview isn't saved and the level says FAILED.
 - **`test-output\` is not in Git**, and deleting it deletes the pictures. Copy any you want to keep somewhere else.
-- The states, such as `face-rain`, are defined in `scenarios.local`. `tests/levels.conf` says which level uses which.
+- **The pictures use the default spots, theme and accent** unless they show another one. Your own choices in the simulator are put back afterwards, and the simulator is left closed.
+
+**To change what an overview shows**, edit the end of `tests/levels.conf`. A new theme or accent is included by itself, because the list comes from the build. To add a subject, add an `[overview.<name>]` section there and put its name in the level's `overviews` line. The states, such as `face-rain` and `battery-19`, are defined in `scenarios.local`.
 
 <details>
 <summary><b>See the screenshot folders</b></summary>
@@ -403,17 +488,21 @@ They are saved in **`test-output\pictures\<level>\<watch>\gallery-<date>-<time>\
 test-output\pictures\
 ├── look\
 │   └── fr265\
+│       ├── overview.png                  replaced by every run
+│       ├── overview-battery.png
+│       ├── overview-themes.png
 │       └── gallery-20261230-143000\      one folder per run, named by date and time
 │           ├── face-low-24h.png          battery 8%, 24 hour time
-│           ├── face-battery-15.png       battery 15%
-│           ├── face-full-12h.png         battery 100%, 12 hour time
 │           ├── face-always-on.png        always-on mode
+│           ├── battery-19.png            battery 19%
+│           ├── theme-sherbet.png         Sherbet theme
+│           ├── ...
 │           └── index.md                  all the pictures on one page
 ├── look-full\
-│   ├── fr265\gallery-...\                8 pictures
-│   ├── venux1\gallery-...\               5 pictures
-│   ├── fenix7\gallery-...\               4 pictures
-│   └── fr55\gallery-...\                 4 pictures
+│   ├── fr265\                            the same for each watch, plus overview-accents.png
+│   ├── venux1\
+│   ├── fenix7\
+│   └── fr55\
 └── shot-20261230-143000.png              from "ciqkit sim shot", one picture of the open simulator
 ```
 
@@ -471,13 +560,15 @@ The store images are in `store/`, next to the text for the listing:
 </details>
 
 <details>
-<summary><b>Data: emblems, battery colors and permissions</b></summary>
+<summary><b>Data: icons, colors and permissions</b></summary>
 
-**The wearer picks the emblems.** 63 kinds of data can't share one screen, so each of the three spots shows any one of them, chosen in the Garmin phone app or in the face's Customize menu on the watch. Both save to the same place (`Spots`), and the watch menu is split into groups because 63 names are too many to scroll with buttons. Only the chosen pictures are loaded, so a long list costs almost no memory. A kind that a watch can't measure shows `--`.
+**The wearer picks the icons.** 63 kinds of data can't share one screen, so each of the three spots shows any one of them, chosen in the Garmin phone app or in the face's Customize menu on the watch. Both save to the same place (`Spots`), and the watch menu is split into groups because 63 names are too many to scroll with buttons. Only the chosen icons are loaded, so a long list costs little memory. A kind that a watch can't measure shows `--`.
 
-**One table defines the emblems.** The number saved on a watch, the picture and the menu label have to agree. `tools/build_assets.py` writes all three from `design/emblems.csv`, so they can't drift apart. Never reuse or change a number: watches in use have it saved.
+**One table defines the icons.** The number saved on a watch, the drawing and the menu label have to agree. `tools/build_assets.py` writes all three from `design/icons.csv`, so they can't drift apart. Themes and accents work the same way. Never reuse or change a number: watches in use have it saved.
 
-**The battery color has three steps, not a gradient.** Green from 20%, yellow from 11 to 19%, red from 0 to 10%. A color that shifts a little each percent is hard to read at a glance, and 8-color screens can't show one. The ranges are in `Battery`, and each `Layout` supplies the shades its screen can show. The fill has a minimum width, because at 5% an exact one would be too thin to see its color.
+**The battery color has three steps, not a gradient.** Green from 20%, yellow from 11 to 19%, red from 0 to 10%. A color that shifts a little each percent is hard to read at a glance, and 8-color screens can't show one. The ranges are in `Battery`, and the shades are vanilla's green, yellow and red. The fill has a minimum width, because at 5% an exact one would be too thin to see its color.
+
+**An accent goes over the theme, and a new theme takes it off.** Otherwise picking a theme would seem to do nothing. The phone app changes settings without running our code, so the face remembers what it last drew and compares (`Themes.settle`).
 
 **It asks for two permissions.** `SensorHistory`, for Body Battery, stress, Pulse Ox and the watch's temperature. `ComplicationSubscriber`, for sleep score, the next calendar event and the training values. Permissions are shown at install, so fewer is better.
 

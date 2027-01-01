@@ -1,0 +1,7 @@
+info face="recovery" size=31 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=31 base=31 scaleW=512 scaleH=254 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=3
+char id=119 x=277 y=0 width=11 height=16 xoffset=10 yoffset=5 xadvance=31 page=0 chnl=15
+char id=116 x=289 y=0 width=11 height=4 xoffset=10 yoffset=22 xadvance=31 page=0 chnl=15
+char id=107 x=301 y=0 width=19 height=25 xoffset=6 yoffset=3 xadvance=31 page=0 chnl=15
