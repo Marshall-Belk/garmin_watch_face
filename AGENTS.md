@@ -16,7 +16,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | --- | --- |
 | Compile for one watch | `ciqkit build fr265` |
 | Open it in the simulator | `ciqkit sim launch fr265` |
-| Rebuild and refresh the open simulator | `ciqkit sim reload fr265` |
+| Rebuild and refresh the open simulator | `ciqkit sim reload fr265` (`--no-build` if only settings changed) |
 | Save a picture of the face | `ciqkit sim shot test-output/manual/<topic>/<name>.png` |
 | Set battery and time format | `ciqkit sim set battery=8 time=12` |
 | Set weather | `ciqkit sim weather --avail on --cond Rain --temp 9` |
@@ -81,6 +81,8 @@ Neither folder is in Git.
 - Scenarios and galleries use the default watch in `ciqkit.conf`. For another watch in
   Command Prompt, first run `set CIQKIT_DEVICE_DEFAULT=fr55` (PowerShell:
   `$env:CIQKIT_DEVICE_DEFAULT='fr55'`), and clear it afterwards.
+- `CIQKIT_WAIT` in `ciqkit.conf` makes `ciqkit` go on once the app is drawn. That needs the
+  simulator's window: while it is minimized, each load takes the full 5 seconds.
 - The simulator can't show real battery drain or how a screen looks outdoors. Never claim a
   change was tested on a watch unless it was.
 

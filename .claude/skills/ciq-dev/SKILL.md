@@ -9,8 +9,7 @@ Build strictly, test, run in the simulator, and stay publish-ready — for any w
 data field / widget / device-app.
 
 > **Uses the `ciqkit` command** from the garmin-connectiq-devkit toolkit (Windows fork). If
-> `ciqkit` isn't on PATH: clone https://github.com/Marshall-Belk/garmin-connectiq-devkit (branch
-> `windows-update`), run `install.cmd` once and open a new terminal, or call the repo's
+> `ciqkit` isn't on PATH: clone https://github.com/Marshall-Belk/garmin-connectiq-devkit, run `install.cmd` once and open a new terminal, or call the repo's
 > `ciqkit.cmd` by full path. Run commands from your Monkey C project dir, or set
 > `$env:CIQKIT_PROJECT`.
 
@@ -35,19 +34,19 @@ printed) and `pictures/`.
 
 - **Write tests** for pure logic behind the `(:test)` annotation; run with `ciqkit test`.
   Cover boundaries (0/100 battery, C/F, 12/24h, null vs present data). For draw/AOD code,
-  use a mock `Dc`. → [TESTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/TESTING.md)
+  use a mock `Dc`. → [TESTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/TESTING.md)
 - **See it render / reproduce device state** → skill **`ciq-sim-control`** and
-  [SIMULATOR_CONTROL.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/SIMULATOR_CONTROL.md).
+  [SIMULATOR_CONTROL.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/SIMULATOR_CONTROL.md).
   Prefer a screenshot to confirm any visual change.
 - **Set up / fix the environment** → skill **`ciq-setup`**.
-- **Prepare for the Store** → [PUBLISHING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/PUBLISHING.md)
+- **Prepare for the Store** → [PUBLISHING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/PUBLISHING.md)
   (`ciqkit check` gate + the manual checklist: minimal permissions, assets, on-device soak).
 - **Language + platform best practices** (typing, null/`has`, memory, power, AOD,
   resolution independence, localization) →
-  [BEST_PRACTICES.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/BEST_PRACTICES.md).
+  [BEST_PRACTICES.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/BEST_PRACTICES.md).
   Read it before writing non-trivial Monkey C.
 - **Official APIs, device capabilities, design/UX & watch-face guidelines** →
-  [REFERENCES.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/REFERENCES.md).
+  [REFERENCES.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/REFERENCES.md).
   Consult these for anything version-specific rather than guessing.
 
 ## Good habits this toolkit assumes
@@ -60,4 +59,4 @@ printed) and `pictures/`.
 ## Rule
 
 Changing toolkit script behavior REQUIRES updating the matching skill + docs and verifying
-on a real simulator ([CONTRIBUTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/CONTRIBUTING.md)).
+on a real simulator ([CONTRIBUTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/CONTRIBUTING.md)).
