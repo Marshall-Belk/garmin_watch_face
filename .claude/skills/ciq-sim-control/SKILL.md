@@ -6,8 +6,7 @@ description: Drive the Garmin Connect IQ simulator for any Monkey C project — 
 # Connect IQ simulator control
 
 > **Uses the `ciqkit` command** from the garmin-connectiq-devkit toolkit (Windows fork). If
-> `ciqkit` isn't on PATH: clone https://github.com/Marshall-Belk/garmin-connectiq-devkit (branch
-> `windows-update`), run `install.cmd` once and open a new terminal, or call the repo's
+> `ciqkit` isn't on PATH: clone https://github.com/Marshall-Belk/garmin-connectiq-devkit, run `install.cmd` once and open a new terminal, or call the repo's
 > `ciqkit.cmd` by full path. Run commands from your Monkey C project dir, or set
 > `$env:CIQKIT_PROJECT`.
 
@@ -48,14 +47,14 @@ prints the path it wrote.
 
 ## Depth on demand (in the toolkit repo / on GitHub)
 
-- Why file-first, full key table, evidence: [SIMULATOR_CONTROL.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/SIMULATOR_CONTROL.md)
-- Test strategy / coverage mapping: [TESTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/TESTING.md)
-- Screenshots / store frames: [SCREENSHOTS.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/docs/SCREENSHOTS.md)
+- Why file-first, full key table, evidence: [SIMULATOR_CONTROL.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/SIMULATOR_CONTROL.md)
+- Test strategy / coverage mapping: [TESTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/TESTING.md)
+- Screenshots / store frames: [SCREENSHOTS.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/docs/SCREENSHOTS.md)
 
 ## Rules
 
 - Changing `ciqkit sim` behavior REQUIRES updating this skill + docs in the same change and
-  re-verifying on a real simulator ([CONTRIBUTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/windows-update/CONTRIBUTING.md)).
+  re-verifying on a real simulator ([CONTRIBUTING.md](https://github.com/Marshall-Belk/garmin-connectiq-devkit/blob/main/CONTRIBUTING.md)).
 - Errors: "not running" → `ciqkit sim launch`; `[UI]`/`shot` fails → close any open
   simulator dialog; file-based change not showing → it needs the relaunch that
   `set`/`scenario` already do.

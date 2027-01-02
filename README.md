@@ -58,7 +58,7 @@ Fine Line isn't in Garmin's store yet, so you build it on a Windows PC and copy 
 
    ```bat
    git clone https://github.com/Marshall-Belk/garmin_watch_face
-   git clone -b windows-update https://github.com/Marshall-Belk/garmin-connectiq-devkit
+   git clone https://github.com/Marshall-Belk/garmin-connectiq-devkit
    garmin-connectiq-devkit\install.cmd
    ```
 
@@ -188,7 +188,7 @@ Don't edit generated files, because the next run of `build_assets.py` overwrites
 garmin_watch_face\
 ├── manifest.xml                  app identity, the 91 supported watches, permissions
 ├── monkey.jungle                 build rules: which screen gets which layout and launcher icon
-├── ciqkit.conf                   the watch used when a command names none (fr265), and the test-output folder
+├── ciqkit.conf                   the watch used when a command names none (fr265), the test-output folder, and how to wait
 ├── runtests.cmd                  runs a test level
 ├── AGENTS.md                     rules for AI agents working here
 │
@@ -403,9 +403,9 @@ There are four levels. Each is one kind of test, and runs on its own watches unl
 
 | Command | What it does | Its own watches | Time on a PC |
 | --- | --- | --- | --- |
-| `runtests smoke` | Compiles the app. No simulator | 12: one per screen size | 1 to 2 min |
+| `runtests smoke` | Compiles the app. No simulator | 12: one per screen size | 30 to 45 s |
 | `runtests unit` | Runs the 39 unit tests in the simulator | 3: `fr265` `vivoactive5` `fr55` | 25 to 45 s |
-| `runtests integration` | Runs the whole face in the simulator and saves 10 pictures, for a person to check | 1: `fr265` | About 2 min |
+| `runtests integration` | Runs the whole face in the simulator and saves 10 pictures, for a person to check | 1: `fr265` | About 1 min 30 s |
 | `runtests release` | Builds the store package | All 91, always | About 5 min |
 
 In PowerShell or Git Bash, write `./runtests.cmd unit`. `runtests` alone lists every level, watch name and picture.
@@ -428,7 +428,7 @@ Name the watches after the level. Most mistakes that tests can catch here depend
 | --- | --- |
 | `runtests integration -only accents` | Every accent color |
 | `runtests integration fr55 -only battery-20, rain` | These two pictures |
-| `runtests integration fr265 venux1 fenix7 fr55 -only all` | Everything, on each kind of screen. About 20 minutes |
+| `runtests integration fr265 venux1 fenix7 fr55 -only all` | Everything, on each kind of screen. About 14 minutes |
 
 The lists of watches, and what each level runs by itself, are at the top of `tests/tests.yaml`. Any watch in `manifest.xml` works.
 
@@ -479,6 +479,18 @@ All on one PC, on January 1, 2027. The same test can take twice as long when the
 
 So fewer tests would hardly save time, but fewer watches do.
 
+| One picture, `runtests integration` | Seconds |
+| --- | --- |
+| Another battery level, clock or unit: the simulator restarts, because it only reads these when it starts | 9 to 10 |
+| Other weather: a restart, then its Weather Editor | 12 to 13 |
+| Another theme or accent: only the app restarts | 8 |
+
+- **The app is compiled once per watch**, at the start of the run. Every picture shows that build.
+- **`ciqkit` goes on as soon as the app is on the simulator's screen** (`CIQKIT_WAIT` in `ciqkit.conf`). While the simulator is minimized it can't see that, and waits 5 seconds each time.
+- **`smoke` compiles for up to 4 watches at once.** More would save only a few seconds, because one compiler already uses several processors.
+- **Pictures and unit tests run one watch at a time**, because they share one simulator.
+- **An older `ciqkit` also works**, but takes about 1.5 times as long for pictures. `runtests` says so when it finds one.
+
 On GitHub, `unit push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. The checks of main are an estimate: they last took 5 min 50 s, when there were only 7 tests.
 
 </details>
@@ -527,7 +539,7 @@ test-output\
 
 ### Take screenshots
 
-Unit tests save no pictures. `runtests integration` does, and only on your PC. The simulator closes and reopens while it runs. It takes about 12 to 15 seconds per picture.
+Unit tests save no pictures. `runtests integration` does, and only on your PC. The simulator closes and reopens while it runs. It takes about 8 to 12 seconds per picture.
 
 Without other words it saves 10 pictures of the Forerunner 265: battery levels, themes and always-on. It leaves out the accent colors, to keep it quick. After changing one, run `runtests integration -only accents`.
 

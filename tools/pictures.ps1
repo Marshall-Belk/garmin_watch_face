@@ -141,16 +141,32 @@ function Get-Tiles([string]$Device, $Wanted) {
     return $tiles
 }
 
+# An older ciqkit compiles again at every reload and loads the app twice for weather. It makes
+# the same pictures, only slower.
+function Test-FastCiqkit {
+    $ErrorActionPreference = 'Continue'
+    $help = "$(& $ciqkit sim help 2>&1)"
+    $fast = $help.Contains('--no-build') -and $help.Contains('--no-app')
+    if (-not $fast) { Write-Host "Note: this ciqkit is older, so pictures take about 1.5 times as long. Update garmin-connectiq-devkit." }
+    return $fast
+}
+
 # Puts the simulator in a state. Without $Restart only the app starts again, which is faster
-# and enough when nothing but the app's settings changed.
+# and enough when nothing but the app's settings changed. Nothing is compiled here: every
+# picture of a run shows the build that the run made at the start.
 function Set-SimState([string]$Device, $State, [bool]$Restart) {
     $commands = Get-StateCommands $State
     if (-not $Restart) {
-        if (-not (Invoke-Program $ciqkit @('sim', 'reload', $Device))) { return $false }
+        if (-not (Invoke-Program $ciqkit (@('sim', 'reload', $Device) + @(if ($fastCiqkit) { '--no-build' })))) { return $false }
         $commands = @($commands | Where-Object { $_[0] -eq 'display' } | ForEach-Object { , $_ })
     }
+    # Setting the weather loads the app, so loading it before that would be for nothing.
+    $weather = $fastCiqkit -and @($commands | Where-Object { $_[0] -eq 'weather' })
     foreach ($command in $commands) {
-        $more = if ($command[0] -eq 'set') { @('--device', $Device, '--no-shot') } else { @() }
+        $more = @(switch ($command[0]) {
+            'set' { '--device', $Device, $(if ($weather) { '--no-app' } else { '--no-shot' }) }
+            'weather' { if ($fastCiqkit) { '--device', $Device } }
+        })
         if (-not (Invoke-Program $ciqkit (@('sim') + $command + $more))) { return $false }
     }
     return $true
@@ -184,6 +200,7 @@ function Invoke-Pictures([string]$Device, $Wanted, [string]$Source) {
     $env:CIQKIT_DEVICE_DEFAULT = $Device
     $backup = @{}
     foreach ($file in $savedFiles) { if (Test-Path -LiteralPath $file) { $backup[$file] = [IO.File]::ReadAllBytes($file) } }
+    $fastCiqkit = Test-FastCiqkit
     $script:said.Clear()
     $buildLines = @()
     try {

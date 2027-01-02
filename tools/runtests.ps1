@@ -122,6 +122,45 @@ function Invoke-Garmin([string]$Step, [string]$Device) {
         return $passed
     } finally { $env:CIQKIT_BIN, $env:CIQKIT_TEST_DIR = $before }
 }
+# Compiles for several watches at once, each into its own folder, and returns what happened for
+# each: its result page, whether it passed, and the compiler's text. Not more at a time than half the processors,
+# or 4: more saves only a few seconds, because one compiler already uses several processors.
+function Invoke-Builds([string[]]$Devices) {
+    $limit = [Math]::Max(1, [Math]::Min(4, [int][Math]::Floor([Environment]::ProcessorCount / 2)))
+    $waiting = New-Object System.Collections.Generic.Queue[string] (, $Devices)
+    $running = @{}; $done = @{}
+    $before = $env:CIQKIT_BIN
+    try {
+        while ($waiting.Count -or $running.Count) {
+            while ($waiting.Count -and $running.Count -lt $limit) {
+                $device = $waiting.Dequeue()
+                $run = Start-Result $device
+                $env:CIQKIT_BIN = Join-Path $run.Folder 'build'
+                New-Item -ItemType Directory -Force -Path $env:CIQKIT_BIN | Out-Null
+                $out = Join-Path $env:CIQKIT_BIN 'output.txt'
+                $process = Start-Process -FilePath $ciqkit -ArgumentList 'build', $device -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+                $null = $process.Handle  # 5.1 only reports ExitCode if the handle was opened early
+                $running[$device] = [pscustomobject]@{ Run = $run; Process = $process; Files = @($out, "$out.err") }
+            }
+            Start-Sleep -Milliseconds 200
+            foreach ($device in @($running.Keys | Where-Object { $running[$_].Process.HasExited })) {
+                $one = $running[$device]
+                $one.Process.WaitForExit()
+                $one.Run.Clock.Stop()
+                $lines = @($one.Files | ForEach-Object { Get-Content -LiteralPath $_ } | ForEach-Object { "$_" })
+                Remove-Item -LiteralPath $one.Files
+                $done[$device] = [pscustomobject]@{ Run = $one.Run; Passed = $one.Process.ExitCode -eq 0; Lines = $lines }
+                $running.Remove($device)
+                Write-Host "`n==> $device $(if ($done[$device].Passed) { 'compiled' } else { 'FAILED' })"
+                $lines | ForEach-Object { Write-Host $_ }
+            }
+        }
+    } finally {
+        $env:CIQKIT_BIN = $before
+        $running.Values | ForEach-Object { if (-not $_.Process.HasExited) { & taskkill.exe /T /F /PID $_.Process.Id | Out-Null } }
+    }
+    return $done
+}
 # What the compiler and ciqkit leave beside an app and nobody needs. The text of a test run is
 # in logs/ by then.
 function Remove-WorkFolders([string]$Folder) {
@@ -168,19 +207,21 @@ if ($plan.Run -eq 'store-package') {
     Complete-Result $run $passed $(if ($passed) { "Release build of all $($known.Count) watches" } else { 'The release build failed' }) $body
     Add-Result 'release build, every watch' $passed
 }
+$builds = if ($plan.Run -eq 'build' -and -not $image) { Invoke-Builds $devices }
 foreach ($device in $devices) {
-    Write-Host "`n==> $Level $device"
+    if (-not $builds) { Write-Host "`n==> $Level $device" }
     if ($plan.Run -eq 'pictures') {
         $source = if ($only) { 'asked for with `-only`' } else { "in [the $Level level]($up/$configFile#L$($plan.PicturesLine))" }
         foreach ($part in Invoke-Pictures $device $wanted[$device] $source) { Add-Result $part.Name $part.Passed }
         continue
     }
-    $run = Start-Result $device
+    $run = if ($builds) { $builds[$device].Run } else { Start-Result $device }
     New-Item -ItemType Directory -Force -Path (Join-Path $run.Folder 'logs') | Out-Null
     $said.Clear()
     if ($plan.Run -eq 'unit-tests') { $passed = Complete-UnitResult $run (Invoke-Garmin 'unit' $device) $said.ToArray() }
     else {
-        $passed = Invoke-Garmin 'build' $device
+        if ($builds) { $passed = $builds[$device].Passed; $builds[$device].Lines | ForEach-Object { $said.Add($_) } }
+        else { $passed = Invoke-Garmin 'build' $device }
         Write-Text (Join-Path $run.Folder 'logs/build.log') $said
         $body = @('[Build log](logs/build.log)', '')
         if (-not $passed) { $body += '## What the compiler said', ''; $body += Get-Trouble $said }
