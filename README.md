@@ -177,7 +177,7 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 | `tests/` | The unit tests and the test levels |
 | `store/` | Text and images for Garmin's store |
 | `bin/` | Builds. Not in Git, recreated as needed. |
-| `test-output/` | Everything tests produce, in one folder per level and watch. Start at its `index.md`. Not in Git. |
+| `test-output/` | Everything tests produce, in one folder per level and watch. Start at its `results.md`. Not in Git. |
 
 Don't edit generated files, because the next run of `build_assets.py` overwrites them.
 
@@ -189,7 +189,6 @@ garmin_watch_face\
 ├── manifest.xml                  app identity, the 91 supported watches, permissions
 ├── monkey.jungle                 build rules: which screen gets which layout and launcher icon
 ├── ciqkit.conf                   the watch used when a command names none (fr265), and the test-output folder
-├── scenarios.local               simulator states for pictures, such as low battery or rain, and their texts
 ├── runtests.cmd                  runs a test level
 ├── AGENTS.md                     rules for AI agents working here
 │
@@ -231,7 +230,8 @@ garmin_watch_face\
 │   ├── update_design_page.py     brings Marshall's design page up to date
 │   ├── runtests.ps1              does the work for runtests.cmd
 │   ├── pictures.ps1              takes the pictures for look and look-full, and joins them
-│   ├── report.ps1                writes the index.md pages in test-output\
+│   ├── report.ps1                writes the results.md pages in test-output\
+│   ├── scenarios.ps1             reads tests\scenarios.yaml and checks it
 │   └── garmin-linux.sh           runs one test step on GitHub
 ├── resources-<shape>-<size>\     GENERATED: one folder per screen size, 15 in total
 │   ├── icons\                    every icon as a small font
@@ -243,13 +243,16 @@ garmin_watch_face\
 │   ├── strings\                  the app name
 │   └── settings\                 GENERATED: the phone app's settings menu, and all names
 │
-├── tests\                        39 unit tests, and levels.conf, which defines the test levels
+├── tests\                        39 unit tests, plus:
+│   ├── levels.conf               which test level runs what
+│   └── scenarios.yaml            every picture: what the watch shows, and what to look for
 ├── .github\workflows\test.yml    runs push and full on GitHub
 ├── store\                        store text and images
 ├── bin\                          builds, not in Git, recreated as needed
 └── test-output\                  what tests produce, not in Git
-    ├── index.md                  start here: the newest result of every level
+    ├── results.md                start here: the newest result of every level
     ├── <level>\<watch>\          results, logs, test build and pictures of one watch
+    ├── ciqkit-states.txt         copy of scenarios.yaml for ciqkit sim scenario
     └── manual\                   pictures and test runs you make without a level
 ```
 
@@ -408,7 +411,7 @@ flowchart TD
     push -->|"merge into main"| full
     full["<b>full</b>, on GitHub<br/>39 tests x 12 watches = <b>468 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
     work -.->|"only if the look changed"| look
-    look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>13 or 86 pictures</b>, joined into overviews<br/>a person checks them"]
+    look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>10 or 74 pictures</b>, joined into overviews<br/>a person checks them"]
 ```
 
 | Level | Starts when | Watches | Test runs | Release builds | Pictures | Time |
@@ -416,8 +419,8 @@ flowchart TD
 | `quick` | You run it | 3: `fr265` `vivoactive5` `fr55` | 117 | none | none | About 25 s |
 | `push` | GitHub, on every push to a branch | 6: those, plus `fenix7` `venux1` `fenix9pro51mm` | 234 | none | none | About 3 min |
 | `full` | GitHub, on every merge or push to `main` | 12: one per screen size | 468 | All 91 | none | About 6 to 7 min |
-| `look` | You run it | 1: `fr265` | none | none | 13 | About 2.5 min |
-| `look-full` | You run it | 4: one per kind of screen | none | none | 86 | About 19 min |
+| `look` | You run it | 1: `fr265` | none | none | 10 | About 2 min |
+| `look-full` | You run it | 4: one per kind of screen | none | none | 74 | About 15 min |
 
 ### Run the tests
 
@@ -448,21 +451,21 @@ In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before me
 <details>
 <summary><b>Where the times come from</b></summary>
 
-`push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. `quick` and `full` are estimates. `quick` comes from the times of its builds on one PC. `full` last took 5 min 50 s, when there were only 7 tests. `look` took 2 min 24 s and `look-full` 19 min 16 s on January 1, 2027, about 11 to 13 s per picture, most of it waiting for the simulator.
+`push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. `quick` and `full` are estimates. `quick` comes from the times of its builds on one PC. `full` last took 5 min 50 s, when there were only 7 tests. `look` took 2 min 5 s on January 1, 2027, or about 12 s per picture, most of it waiting for the simulator. `look-full` is an estimate from three of its four watches, which took 3 to 5 minutes each.
 
 </details>
 
 ### Read the results
 
-Every run writes pages you can open in VS Code. **Start at `test-output\index.md`** and press Ctrl+Shift+V. It has the newest result of each level and links to the rest.
+Every run writes pages you can open in VS Code. **Start at `test-output\results.md`** and press Ctrl+Shift+V. It has the newest result of each level and links to the rest.
 
 ```text
 test-output\
-├── index.md                          every level: newest result and date
+├── results.md                        every level: newest result and date
 ├── quick\                            one folder per level
-│   ├── index.md                      every watch: ✅ or ❌, date, time taken
+│   ├── results.md                    every watch: ✅ or ❌, date, time taken
 │   ├── fr265\                        one folder per watch
-│   │   ├── index.md                  every test: result, what it checks, link to its code. Failures first
+│   │   ├── results.md                every test: result, what it checks, link to its code. Failures first
 │   │   ├── result.json               the same result for the pages above
 │   │   ├── logs\
 │   │   │   ├── build.log             what the compiler said
@@ -474,19 +477,18 @@ test-output\
 ├── full\                             the same, plus:
 │   └── release\                      the release build (.iq) and its build.log
 ├── look\
-│   ├── index.md
+│   ├── results.md
 │   └── fr265\
-│       ├── index.md                  the overviews, then every picture with its text
+│       ├── results.md                the overviews, then every picture with its text
 │       ├── pictures\
-│       │   ├── overview.png          all pictures of a kind in one
-│       │   ├── overview-battery.png
+│       │   ├── overview-battery.png  all pictures of a kind in one
 │       │   ├── overview-themes.png
-│       │   ├── screens\              low-24h.png, always-on.png, ...
+│       │   ├── screens\              what no other folder shows: always-on.png
 │       │   ├── battery\              battery-20.png, battery-19.png, ...
 │       │   └── themes\               vanilla.png, sherbet.png, ...
 │       ├── logs\                     build.log, pictures.log
 │       └── build\                    the app in the pictures
-├── look-full\                        the same for four watches, plus accents\
+├── look-full\                        the same for four watches, plus accents\ and more in screens\
 └── manual\                           what you make yourself with "ciqkit test" and "ciqkit sim shot"
 ```
 
@@ -502,22 +504,23 @@ Unit tests save no pictures. The two `look` levels do, and only on your PC. The 
 
 | Command | What it saves |
 | --- | --- |
-| `runtests look` | The Forerunner 265: 13 pictures, joined into 3 overviews. No accent colors, to keep it quick |
-| `runtests look-full` | `fr265`, `venux1`, `fenix7` and `fr55`: 86 pictures, joined into 4 overviews for each watch |
+| `runtests look` | The Forerunner 265, 10 pictures: battery levels, themes and always-on. No accent colors, to keep it quick |
+| `runtests look-full` | `fr265`, `venux1`, `fenix7` and `fr55`: 74 pictures, with accents and weather too |
 | `runtests look-full fr265` | Only one of those watches. Use this after changing an accent color |
 
-**Open `test-output\look\fr265\index.md`** and press Ctrl+Shift+V in VS Code. It starts with the overviews, which join several pictures into one. Below them is every picture with its own text:
+**Open `test-output\look\fr265\results.md`** and press Ctrl+Shift+V in VS Code. It starts with the overviews, which join several pictures into one. Below them is every picture with its own text:
 
-- **Shows:** what the picture is and what to look for
-- **Made by:** a link to the simulator state or table row behind it, and to the level that asked for it
+- **Shows:** what the picture is
+- **Look for:** what must be right in it
+- **Made by:** a link to its entry in `tests/scenarios.yaml` or its table row, and to the level that asked for it
 - **Related unit test:** a link to the test of the same thing, if there is one. Unit tests don't take pictures themselves.
 
 | Overview | What it shows |
 | --- | --- |
-| `overview.png` | The ordinary states, such as low battery, rain and always-on |
-| `overview-battery.png` | 100, 20, 19, 11, 10 and 0%: both sides of each color change |
-| `overview-themes.png` | Every theme |
+| `overview-battery.png` | 100, 20, 19, 11, 10 and 0%: both sides of each color change. In 12-hour time |
+| `overview-themes.png` | Every theme, in 24-hour time |
 | `overview-accents.png` | Every accent color that watch offers. Only in `look-full` |
+| `overview-screens.png` | What no other overview shows, such as rain and always-on. Only if there is more than one such picture |
 
 - **Look at the pictures.** "Passed" only means they were saved, not that they look right.
 - **If a picture is missing**, its overview isn't made and the level says FAILED.
@@ -529,10 +532,36 @@ Unit tests save no pictures. The two `look` levels do, and only on your PC. The 
 <summary><b>Change what the pictures show</b></summary>
 
 - **A new theme or accent** is included by itself, because the list comes from the build.
-- **A new state**, such as fog, is a line in `scenarios.local`. The comment right above it becomes its text on the page, and `Tests:` in that comment names related unit tests. Then add its name to a level in `tests/levels.conf`.
-- **A new overview** is an `[overview.<name>]` section at the end of `tests/levels.conf`, plus its name in the level's `overviews` line. Its pictures get a folder with that name.
+- **A new picture**, such as fog, is an entry in `tests/scenarios.yaml`, unless another picture already shows the same thing. Add it below `pictures:` of the `screens` group:
 
-A run stops right away if a text is missing or a named test doesn't exist.
+  ```yaml
+      fog:
+        shows: Fog at 4 degrees.
+        look_for: The fog cloud, and 4 degrees.
+        weather:
+          condition: Fog
+          temperature: 4
+  ```
+
+  `look-full` now takes it on the Forerunner 265, which has the whole `screens` group. For another watch, or for `look`, add `fog` to its line in `tests/levels.conf`.
+- **A new group** is a new name at the left of that file, with its own `pictures:`. Add the name to a line in `tests/levels.conf`. Its pictures get a folder and an overview with that name.
+
+Every picture starts from `defaults` at the top of the file and lists only what is different, so the order never matters. It can have these fields:
+
+| Field | What it is |
+| --- | --- |
+| `shows`, `look_for` | The two lines of text on the results page. Always needed |
+| `tests` | Unit tests of the same thing, to link to. A group's tests count for all its pictures |
+| `battery` | 0 to 100 |
+| `charging`, `always_on` | `true` or `false` |
+| `clock` | `12` or `24` |
+| `units` | `metric` or `fahrenheit` |
+| `weather` | `none`, or a `condition` and a `temperature` in Celsius below it. Without it, the simulator's own weather |
+| `setting`, `table`, `skip` | Only for a group, instead of `pictures:`. It gets a picture of every choice the watch offers for that setting, except the numbers in `skip` |
+
+A run stops before the first picture, with the line number, if a field is missing, misspelled or has a wrong value, or if a named test doesn't exist. Write text on one line, without quotes.
+
+To see one of these states yourself, run `ciqkit sim scenario battery-20` after any look run. A state that changes both the weather and something else needs two commands. They are in `test-output\ciqkit-states.txt`.
 
 </details>
 

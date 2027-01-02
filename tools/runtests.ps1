@@ -20,8 +20,7 @@ function Stop-WithError([string]$Message) {
 
 # --- read the levels ---------------------------------------------------------
 $levels = [ordered]@{}
-$overviews = @{}
-# Where each section and picture line is, for links: overview.battery, look/pictures.fr265.
+# Where each picture line is, for links: look/pictures.fr265.
 $lineOf = @{}
 $current = $null
 $number = 0
@@ -33,12 +32,7 @@ foreach ($line in Get-Content -LiteralPath 'tests/levels.conf') {
         $current = [ordered]@{}
         $levels[$Matches[1]] = $current
         $section = $Matches[1]
-    } elseif ($line -match '^\[overview\.([\w-]+)\]$') {
-        $current = [ordered]@{}
-        $overviews[$Matches[1]] = $current
-        $section = "overview.$($Matches[1])"
-        $lineOf[$section] = $number
-    } elseif ($null -ne $current -and $line -match '^(build|unit|export|pictures\.\w+|overviews|scenarios|setting|skip|state|table|shows|tests)\s*=\s*(.+)$') {
+    } elseif ($null -ne $current -and $line -match '^(build|unit|export|pictures\.\w+)\s*=\s*(.+)$') {
         $lineOf["$section/$($Matches[1])"] = $number
         $current[$Matches[1]] = @($Matches[2] -split '\s+')
     } else {
@@ -111,7 +105,7 @@ function Remove-WorkFolders([string]$Folder) {
     }
 }
 . (Join-Path $PSScriptRoot 'report.ps1')
-if (-not $image) { . (Join-Path $PSScriptRoot 'pictures.ps1') }
+if (-not $image) { foreach ($part in 'scenarios.ps1', 'pictures.ps1') { . (Join-Path $PSScriptRoot $part) } }
 
 # --- check the plan before running anything ------------------------------------
 $unitTests = Get-UnitTests
@@ -121,11 +115,11 @@ if ($pictures -and $Watch) {
     $pictures = @($pictures | Where-Object { $_ -eq "pictures.$Watch" })
     if (-not $pictures) { Stop-WithError "level '$Level' has no pictures.$Watch line in tests/levels.conf" }
 }
-$subjects = @($plan['overviews'] | Where-Object { $_ })
+$wanted = @{}
 if ($pictures) {
-    $scenarioNotes = Get-ScenarioNotes
-    foreach ($key in $pictures) { $null = Get-ScenarioTiles $plan[$key] }
-    foreach ($name in $subjects) { Assert-Subject $name }
+    $scenarios = Get-Scenarios
+    foreach ($key in $pictures) { $wanted[$key] = Select-Pictures $scenarios $plan[$key] $lineOf["$Level/$key"] }
+    Write-CiqkitStates $scenarios
 }
 
 # --- run every step, even after a failure, so one run shows all the problems ---
@@ -170,14 +164,14 @@ foreach ($device in $devices) {
 foreach ($key in $pictures) {
     $device = $key.Substring('pictures.'.Length)
     Write-Host "`n==> pictures $device"
-    foreach ($part in Invoke-Pictures $device $plan[$key] $subjects) { Add-Result $part.Name $part.Passed }
+    foreach ($part in Invoke-Pictures $device $wanted[$key]) { Add-Result $part.Name $part.Passed }
 }
 
 $failed = @($results | Where-Object { -not $_.Passed })
 Write-Host "`n==> Level '$Level'"
 foreach ($r in $results) { Write-Host "  $(if ($r.Passed) { 'ok    ' } else { 'FAILED' }) $($r.Name)" }
 if ($results.Count -eq 0) { Stop-WithError "level '$Level' has nothing to run" }
-if (-not $image) { Write-Host "Results: test-output\$Level\index.md" }
+if (-not $image) { Write-Host "Results: test-output\$Level\results.md" }
 if ($pictures) { Write-Host 'Saved pictures prove nothing: look at them.' }
 if ($failed) { Write-Host "$($failed.Count) of $($results.Count) steps failed."; exit 1 }
 Write-Host "Passed: $($results.Count) of $($results.Count) steps."

@@ -49,7 +49,7 @@ function Get-Choices([string]$Device, [string]$Setting) {
     $build = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $words = @($build.languages.PSObject.Properties)[0].Value
     $entry = $build.settings | Where-Object { $_.key -eq $Setting }
-    if (-not $entry) { Stop-WithError "tests/levels.conf names a setting '$Setting' that the app doesn't have" }
+    if (-not $entry) { Stop-WithError "tests/scenarios.yaml names a setting '$Setting' that the app doesn't have" }
     return @($entry.configOptions | Sort-Object value | ForEach-Object {
         [pscustomobject]@{ Value = [int]$_.value; Label = [string]$words.($_.display) }
     })
@@ -110,49 +110,50 @@ function Save-Overview($Tiles, [string]$Out) {
 }
 
 # --- what the page says about each picture -------------------------------------
-# These read the notes once per run and stop before any picture is taken if one is missing, so
-# a link on a page can't be out of date.
-function New-Tile([string]$Label, [string]$Shows, [string]$Made, [string[]]$Tests) {
+# A tile is one picture: its text for the page, the state it needs, and for a group that goes
+# through a setting, which choice.
+function New-Tile([string]$Label, $From, $State, [string]$Made, [int]$Value) {
     $file = ($Label.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') + '.png'
-    return [pscustomobject]@{ Label = $Label; File = $file; Path = ''; Saved = $false; Shows = $Shows; Made = $Made; Tests = $Tests; Scenario = ''; Value = 0 }
+    return [pscustomobject]@{
+        Label = $Label; File = $file; Path = ''; Saved = $false; Value = $Value; State = $State; Tests = $From.Tests
+        Shows = $From.Shows.Replace('<name>', $Label); LookFor = $From.LookFor.Replace('<name>', $Label)
+        Made = "$Made (``$(Format-State $State)``)"
+    }
 }
-function Get-ScenarioTiles([string[]]$Names) {
+function Get-Tiles([string]$Device, $Wanted) {
+    $group = $Wanted.Group
+    if (-not $group.Setting) {
+        foreach ($picture in $Wanted.Pictures) {
+            New-Tile ($picture.Name -replace '-', ' ') $picture $picture.State "[$($picture.Name)]($up/$scenarioFile#L$($picture.Line))" 0
+        }
+        return
+    }
     # Collected first: what a stopped function has already returned would be printed.
     $tiles = @()
-    foreach ($name in $Names) {
-        $note = $scenarioNotes[$name]
-        if (-not $note) { Stop-WithError "tests/levels.conf names a state '$name' that isn't in scenarios.local" }
-        if (-not $note.Shows) { Stop-WithError "scenarios.local, line $($note.Line): '$name' needs a comment above it that says what the picture shows" }
-        Assert-TestsExist $note.Tests "scenarios.local, above '$name',"
-        $tile = New-Tile (($name -replace '^face-') -replace '-', ' ') $note.Shows "[$name]($up/scenarios.local#L$($note.Line)) (``$($note.State)``)" $note.Tests
-        $tile.Scenario = $name
-        $tiles += $tile
-    }
-    return $tiles
-}
-function Get-ChoiceTiles([string]$Device, $Subject) {
-    $tiles = @()
-    $table = $Subject.table[0]
-    $rows = [IO.File]::ReadAllLines((Join-Path $root $table))
-    foreach ($choice in Get-Choices $Device $Subject.setting[0]) {
-        if ($Subject.skip -and "$($choice.Value)" -in $Subject.skip) { continue }
+    $rows = [IO.File]::ReadAllLines((Join-Path $root $group.Table))
+    foreach ($choice in Get-Choices $Device $group.Setting) {
+        if ($choice.Value -in $group.Skip) { continue }
         $line = 0
         for ($i = 0; $i -lt $rows.Count; $i++) { if ($rows[$i].StartsWith("$($choice.Value),")) { $line = $i + 1 } }
-        if (-not $line) { Stop-WithError "$table has no row with number $($choice.Value), which the build offers" }
-        $tile = New-Tile $choice.Label (($Subject.shows -join ' ') -replace '<name>', $choice.Label) "[$($choice.Label)]($up/$table#L$line) in ``$table`` (``$($Subject.state -join ' ')``)" $Subject.tests
-        $tile.Value = $choice.Value
-        $tiles += $tile
+        if (-not $line) { Stop-WithError "$($group.Table) has no row with number $($choice.Value), which the build offers" }
+        $tiles += New-Tile $choice.Label $group $group.State "[$($choice.Label)]($up/$($group.Table)#L$line) in the [$($group.Name) group]($up/$scenarioFile#L$($group.Line))" $choice.Value
     }
     return $tiles
 }
-function Assert-Subject([string]$Name) {
-    $subject = $overviews[$Name]
-    if (-not $subject) { Stop-WithError "level '$Level' wants an overview '$Name', but tests/levels.conf has no [overview.$Name]" }
-    if ($subject.scenarios) { $null = Get-ScenarioTiles $subject.scenarios; return }
-    foreach ($key in 'setting', 'state', 'table', 'shows') {
-        if (-not $subject[$key]) { Stop-WithError "[overview.$Name] in tests/levels.conf needs a '$key' line, or a 'scenarios' line" }
+
+# Puts the simulator in a state. Without $Restart only the app starts again, which is faster
+# and enough when nothing but the app's settings changed.
+function Set-SimState([string]$Device, $State, [bool]$Restart) {
+    $commands = Get-StateCommands $State
+    if (-not $Restart) {
+        if (-not (Invoke-Program $ciqkit @('sim', 'reload', $Device))) { return $false }
+        $commands = @($commands | Where-Object { $_[0] -eq 'display' } | ForEach-Object { , $_ })
     }
-    Assert-TestsExist $subject.tests "[overview.$Name] in tests/levels.conf"
+    foreach ($command in $commands) {
+        $more = if ($command[0] -eq 'set') { @('--device', $Device, '--no-shot') } else { @() }
+        if (-not (Invoke-Program $ciqkit (@('sim') + $command + $more))) { return $false }
+    }
+    return $true
 }
 
 # Takes one picture. $Prepare puts the simulator in the right state, and is told whether this
@@ -167,16 +168,15 @@ function Save-Tile($Tile, [scriptblock]$Prepare) {
 
 # Takes everything a level wants of one watch and writes its page. Returns a name and a result
 # for each part.
-function Invoke-Pictures([string]$Device, [string[]]$Scenarios, [string[]]$Subjects) {
+function Invoke-Pictures([string]$Device, $Wanted) {
     $run = Start-Result $Device
     $pictures = Join-Path $run.Folder 'pictures'
     New-Item -ItemType Directory -Force -Path $pictures, (Join-Path $run.Folder 'logs') | Out-Null
-    $groups = @([pscustomobject]@{ Name = 'screens'; Title = 'Screens'; Overview = 'overview.png'; Passed = $false; Tiles = @()
-        Source = "[the $Level level]($up/tests/levels.conf#L$($lineOf["$Level/pictures.$Device"]))" })
-    foreach ($name in $Subjects) {
-        $groups += [pscustomobject]@{ Name = $name; Title = $name.Substring(0, 1).ToUpperInvariant() + $name.Substring(1); Overview = "overview-$name.png"; Passed = $false; Tiles = @()
-            Source = "[the $name overview]($up/tests/levels.conf#L$($lineOf["overview.$name"]))" }
-    }
+    $source = "[the $Level level]($up/tests/levels.conf#L$($lineOf["$Level/pictures.$Device"]))"
+    $groups = @(foreach ($one in $Wanted) {
+        $name = $one.Group.Name
+        [pscustomobject]@{ Name = $name; Title = $name.Substring(0, 1).ToUpperInvariant() + $name.Substring(1); Overview = ''; Passed = $false; Tiles = @(); Source = $source; Wanted = $one }
+    })
 
     # ciqkit builds into CIQKIT_BIN and takes pictures of the last build there, so every
     # command here must see the same folder.
@@ -198,36 +198,23 @@ function Invoke-Pictures([string]$Device, [string[]]$Scenarios, [string[]]$Subje
             foreach ($group in $groups) {
                 $folder = Join-Path $pictures $group.Name
                 New-Item -ItemType Directory -Force -Path $folder | Out-Null
-                $env:CIQKIT_SHOT_DIR = $folder
-                $subject = $overviews[$group.Name]
-                $byScenario = $group.Name -eq 'screens' -or $subject.scenarios
-                $group.Tiles = @(if ($group.Name -eq 'screens') { Get-ScenarioTiles $Scenarios } elseif ($byScenario) { Get-ScenarioTiles $subject.scenarios } else { Get-ChoiceTiles $Device $subject })
+                $group.Tiles = @(Get-Tiles $Device $group.Wanted)
+                # One picture needs no overview: it would be the same picture twice.
+                if ($group.Tiles.Count -gt 1) { $group.Overview = "overview-$($group.Name).png" }
+                $setting = $group.Wanted.Group.Setting
                 $first = $true
                 foreach ($tile in $group.Tiles) {
                     $tile.Path = Join-Path $folder $tile.File
-                    if ($byScenario) {
-                        Save-Tile $tile {
-                            # ciqkit names the file after the scenario.
-                            $shot = Join-Path $folder "scenario-$($tile.Scenario).png"
-                            if (-not (Invoke-Program $ciqkit @('sim', 'scenario', $tile.Scenario)) -or -not (Test-Path -LiteralPath $shot)) { return $false }
-                            Move-Item -LiteralPath $shot -Destination $tile.Path -Force
-                            return $true
-                        }
-                        continue
-                    }
                     $settings = Get-DefaultSettings
-                    $settings[$subject.setting[0]] = $tile.Value
+                    if ($setting) { $settings[$setting] = $tile.Value }
                     Save-Tile $tile {
                         param($again)
                         Write-SavedSettings $settings
-                        # Restarting only the app is faster than a fresh simulator.
-                        $ready = if ($first -or $again) { Invoke-Program $ciqkit (@('sim', 'set', '--device', $Device, '--no-shot') + $subject.state) }
-                                 else { Invoke-Program $ciqkit @('sim', 'reload', $Device) }
-                        return $ready -and (Invoke-Program $ciqkit @('sim', 'shot', $tile.Path))
+                        return (Set-SimState $Device $tile.State ($first -or $again -or -not $setting)) -and (Invoke-Program $ciqkit @('sim', 'shot', $tile.Path))
                     }
                     $first = $false
                 }
-                $group.Passed = Save-Overview $group.Tiles (Join-Path $pictures $group.Overview)
+                $group.Passed = if ($group.Overview) { Save-Overview $group.Tiles (Join-Path $pictures $group.Overview) } else { $group.Tiles[0].Saved }
             }
         }
     } finally {
@@ -238,7 +225,7 @@ function Invoke-Pictures([string]$Device, [string[]]$Scenarios, [string[]]$Subje
             elseif (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
         }
         $env:CIQKIT_BIN = $binBefore
-        Remove-Item Env:CIQKIT_DEVICE_DEFAULT, Env:CIQKIT_SHOT_DIR -ErrorAction SilentlyContinue
+        Remove-Item Env:CIQKIT_DEVICE_DEFAULT -ErrorAction SilentlyContinue
     }
     Remove-WorkFolders (Join-Path $run.Folder 'build')
     Complete-PictureResult $run $built $groups $buildLines $script:said.ToArray()

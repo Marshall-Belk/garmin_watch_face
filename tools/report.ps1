@@ -1,9 +1,9 @@
-# The pages of test-output: an index.md for each watch, each level and all levels together.
+# The pages of test-output: an results.md for each watch, each level and all levels together.
 # Used by runtests.ps1. Must work in Windows PowerShell 5.1 and in PowerShell 7 on Linux.
 #
-#   test-output/index.md                    the newest result of every level
-#   test-output/<level>/index.md            every watch of a level
-#   test-output/<level>/<watch>/index.md    every test or picture of one watch
+#   test-output/results.md                    the newest result of every level
+#   test-output/<level>/results.md            every watch of a level
+#   test-output/<level>/<watch>/results.md    every test or picture of one watch
 #
 # Each watch folder also has a result.json. The two upper pages are made from those, so running
 # one watch again keeps the others.
@@ -54,26 +54,6 @@ function Get-UnitTests {
     return $tests
 }
 
-# Every state in scenarios.local: name -> line, definition, description and unit tests.
-function Get-ScenarioNotes {
-    $notes = @{}
-    $lines = [IO.File]::ReadAllLines((Join-Path $root 'scenarios.local'))
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -notmatch '^([\w-]+)\s*:\s*(.+?)\s*$') { continue }
-        $note = [pscustomobject]@{ Name = $Matches[1]; Line = $i + 1; State = $Matches[2]; Shows = ''; Tests = @() }
-        $comment = Get-CommentAbove $lines $i '#'
-        $note.Shows = @($comment | Where-Object { $_ -notlike 'Tests:*' }) -join ' '
-        $note.Tests = @($comment | Where-Object { $_ -like 'Tests:*' } | ForEach-Object { $_.Substring(6).Trim() -split '\s+' })
-        $notes[$note.Name] = $note
-    }
-    return $notes
-}
-
-function Assert-TestsExist([string[]]$Names, [string]$Where) {
-    foreach ($name in $Names) {
-        if (-not $unitTests.Contains($name)) { Stop-WithError "$Where names a unit test '$name' that isn't in tests/" }
-    }
-}
 function Format-TestLink([string]$Name) {
     $test = $unitTests[$Name]
     return "[$Name]($up/$($test.File)#L$($test.Line))"
@@ -101,8 +81,8 @@ function Start-Result([string]$Name) {
 function Save-Result([string]$Folder, $Result, [string[]]$Body) {
     $took = if ($Result.status -eq 'unfinished') { '' } else { " It took $(Format-Seconds $Result.seconds)." }
     $top = "# $Level, $($Result.name): $($words[$Result.status])", '',
-        "**$($Result.summary)**. Started $($Result.when).$took", '', "[All of $Level](../index.md) | [All levels](../../index.md)", ''
-    Write-Text (Join-Path $Folder 'index.md') ($top + $Body)
+        "**$($Result.summary)**. Started $($Result.when).$took", '', "[All of $Level](../results.md) | [All levels](../../results.md)", ''
+    Write-Text (Join-Path $Folder 'results.md') ($top + $Body)
     Write-Text (Join-Path $Folder 'result.json') (ConvertTo-Json $Result)
     Update-Pages
 }
@@ -205,18 +185,18 @@ function Complete-PictureResult($Run, [bool]$Built, $Groups, [string[]]$BuildLin
         $body += '## Failed', ''
         foreach ($group in $broken) {
             $names = @($group.Tiles | Where-Object { -not $_.Saved } | ForEach-Object { $_.Label })
-            $body += "- **$($group.Overview) was not made.** Missing or empty: $($names -join ', ')"
+            $body += "- **$(if ($group.Overview) { "$($group.Overview) was not made" } else { "$($group.Title) failed" }).** Missing or empty: $($names -join ', ')"
         }
         $body += ''
     }
     $body += '## Overviews', ''
-    foreach ($group in $Groups | Where-Object { $_.Passed }) { $body += "### Overview: $($group.Title)", '', "![$($group.Title)](pictures/$($group.Overview))", '', "[Each picture with its text](#$($group.Name))", '' }
+    foreach ($group in $Groups | Where-Object { $_.Passed -and $_.Overview }) { $body += "### Overview: $($group.Title)", '', "![$($group.Title)](pictures/$($group.Overview))", '', "[Each picture with its text](#$($group.Name))", '' }
     foreach ($group in $Groups) {
         $body += "## $($group.Title)", ''
         foreach ($tile in $group.Tiles) {
             $body += "### $($tile.Label)", ''
             $body += if ($tile.Saved) { "![$($tile.Label)](pictures/$($group.Name)/$($tile.File))" } else { '**No picture.** See the picture log.' }
-            $body += '', "- **Shows:** $($tile.Shows)", "- **Made by:** $($tile.Made), in $($group.Source)"
+            $body += '', "- **Shows:** $($tile.Shows)", "- **Look for:** $($tile.LookFor)", "- **Made by:** $($tile.Made), in $($group.Source)"
             if ($tile.Tests) { $body += "- **Related unit test:** $(@($tile.Tests | ForEach-Object { Format-TestLink $_ }) -join ', ')" }
             $body += ''
         }
@@ -253,19 +233,19 @@ function Update-Pages {
         $waiting = @($planned | Where-Object { -not $results.ContainsKey($_) })
         $state = if ($failed) { "FAILED, $($failed.Count) of $($results.Count)" } elseif ($waiting) { "passed so far, $($waiting.Count) not run" } else { 'passed' }
         $newest = $results.Values | Sort-Object stamp | Select-Object -Last 1
-        $top += "| [$name]($name/index.md) | $(if ($failed) { "$no $($failed.Count) of $($results.Count) failed" } elseif ($waiting) { "$yes $($waiting.Count) not run yet" } else { $yes }) | $($results.Count - $extra.Count) of $($planned.Count) | $($newest.when) |"
+        $top += "| [$name]($name/results.md) | $(if ($failed) { "$no $($failed.Count) of $($results.Count) failed" } elseif ($waiting) { "$yes $($waiting.Count) not run yet" } else { $yes }) | $($results.Count - $extra.Count) of $($planned.Count) | $($newest.when) |"
 
-        $page = @("# ${name}: $state", '', '[All levels](../index.md)', '', '| Watch | Result | Details | Started | Time |', '| --- | --- | --- | --- | --- |')
+        $page = @("# ${name}: $state", '', '[All levels](../results.md)', '', '| Watch | Result | Details | Started | Time |', '| --- | --- | --- | --- | --- |')
         foreach ($watch in $planned + $extra) {
             $label = if ($watch -eq 'release') { 'every watch, release build' } elseif ($watch -in $extra) { "$watch (extra)" } else { $watch }
             $result = $results[$watch]
             if (-not $result) { $page += "| $label | not run | | | |"; continue }
             $word = if ($result.status -eq 'passed') { $yes } else { $no }
             $time = if ($result.status -eq 'unfinished') { '' } else { Format-Seconds $result.seconds }
-            $page += "| [$label]($watch/index.md) | $word | $(Format-Cell $result.summary) | $($result.when) | $time |"
+            $page += "| [$label]($watch/results.md) | $word | $(Format-Cell $result.summary) | $($result.when) | $time |"
         }
         if ($extra) { $page += '', 'Extra: run by name, not part of the level.' }
-        Write-Text (Join-Path $folder 'index.md') $page
+        Write-Text (Join-Path $folder 'results.md') $page
     }
-    Write-Text (Join-Path $outputRoot 'index.md') $top
+    Write-Text (Join-Path $outputRoot 'results.md') $top
 }

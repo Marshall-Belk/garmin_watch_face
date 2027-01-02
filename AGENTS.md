@@ -65,8 +65,8 @@ If you can't reach the page, say in your report that it is out of date.
 Neither folder is in Git.
 
 - **`bin/` is only for builds.** Put no backups, scripts, drafts or pictures there.
-- **`test-output/` is for everything tests produce.** `index.md` there links to every result.
-  Each run replaces `<level>/<watch>/`: `index.md`, `logs/`, `build/` (a test build, never a
+- **`test-output/` is for everything tests produce.** `results.md` there links to every result.
+  Each run replaces `<level>/<watch>/`: `results.md`, `logs/`, `build/` (a test build, never a
   release) and `pictures/`. Keep nothing of your own there. Save pictures that check one
   feature in `manual/<topic>/`, where `ciqkit test` also puts its output.
 - Test code stays in `tests/`. Never put output there: the compiler reads that folder as source.
@@ -103,14 +103,16 @@ and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the
   `quick` would pass whatever you broke.
 - After a failure, re-run only the watches that failed, one at a time in the same way.
 - Say in your report which watches you tested and which you left to GitHub.
-- After a failure, read `test-output/<level>/<watch>/index.md`. Failures are at the top.
+- After a failure, read `test-output/<level>/<watch>/results.md`. Failures are at the top.
 - `look` and `look-full` close and reopen the simulator. They only save pictures: open every
   `overview*.png` in `test-output/<level>/<watch>/pictures/`. Accents are only in `look-full`.
   A new theme or accent is included by itself. For something else that has several looks, add
-  an `[overview.<name>]` to `tests/levels.conf`.
-- Simulator states live in `scenarios.local`. Add one there and name it in a level. The comment
-  right above it is its text on the results page: what it shows, what to look for, and
-  `Tests:` with related unit tests. A level stops without that text.
+  a group to `tests/scenarios.yaml`.
+- Don't picture or test the same thing twice. Before adding a state or a test, look for one
+  that already covers it.
+- Pictures live in `tests/scenarios.yaml`: `shows`, `look_for`, and only the state that differs
+  from `defaults`. A new one goes in a group there. `tests/levels.conf` says which watch takes
+  which group or single picture. `README.md`, "Take screenshots", lists the fields.
 - New logic comes with a `(:test)` function in `tests/`, with a comment above `(:test)` that
   says what it checks. That comment is its text on the results page. Keep reading a
   sensor and formatting its value apart, as `stepsText()` and `formatSteps()` do, so a test
