@@ -1,0 +1,88 @@
+number,icon,group,label,coloring
+0,heart,health,Heart rate,themed
+1,bolt,health,Body Battery,themed
+2,stress,health,Stress,themed
+3,pulse_ox,health,Pulse Ox,themed
+4,respiration,health,Respiration,themed
+5,sleep_score,health,Sleep score,themed
+6,recovery,health,Recovery time,themed
+7,steps,activity,Steps,themed
+8,distance,activity,Distance,themed
+9,calories,activity,Calories,themed
+10,floors_up,activity,Floors climbed,themed
+11,floors_down,activity,Floors descended,themed
+12,intensity,activity,Intensity minutes this week,themed
+13,move_bar,activity,Move bar,themed
+14,pushes,activity,Wheelchair pushes,themed
+15,push_distance,activity,Wheelchair distance,themed
+16,vo2_run,training,"VO2 max, running",themed
+17,vo2_bike,training,"VO2 max, cycling",themed
+18,training,training,Training status,themed
+19,week_run,training,Weekly run distance,themed
+20,week_bike,training,Weekly bike distance,themed
+21,golf,training,Last golf round,themed
+22,time_5k,training,5K race time,themed
+23,time_10k,training,10K race time,themed
+24,time_half,training,Half marathon time,themed
+25,time_full,training,Marathon time,themed
+26,pace_5k,training,5K race pace,themed
+27,pace_10k,training,10K race pace,themed
+28,pace_half,training,Half marathon pace,themed
+29,pace_full,training,Marathon pace,themed
+30,temperature,weather,Temperature,themed
+31,high_low,weather,High and low,themed
+32,feels_like,weather,Feels like,themed
+33,watch_temp,weather,Watch sensor temperature,themed
+34,day_1,weather,High tomorrow,weather
+35,day_2,weather,High in 2 days,weather
+36,day_3,weather,High in 3 days,weather
+37,rain_chance,weather,Rain chance,themed
+38,humidity,weather,Humidity,themed
+39,dew_point,weather,Dew point,themed
+40,wind,weather,Wind speed,themed
+41,wind_from,weather,Wind direction,themed
+42,cloud_cover,weather,Cloud cover,themed
+43,uv,weather,UV index,themed
+44,visibility,weather,Visibility,themed
+45,sunrise,weather,Sunrise,themed
+46,sunset,weather,Sunset,themed
+47,altitude,weather,Altitude,themed
+48,pressure,weather,Air pressure,themed
+49,battery,watch,Watch battery,status
+50,solar,watch,Solar input,themed
+51,notifications,watch,Notifications,themed
+52,next_event,watch,Next calendar event,themed
+53,date,watch,Date,themed
+54,weekday,watch,Weekday,themed
+55,alarms,watch,Alarms,themed
+56,phone,watch,Phone connection,themed
+57,dnd,watch,Do not disturb,themed
+58,wifi,watch,Wi-Fi,themed
+59,lte,watch,LTE,themed
+60,tones,watch,Tones,themed
+61,vibration,watch,Vibration,themed
+62,night_mode,watch,Night mode,themed
+,battery_red,,,status
+,battery_yellow,,,status
+,phone_away,,,themed
+,wx_cloud,,,weather
+,wx_dust,,,weather
+,wx_fog,,,weather
+,wx_hail,,,weather
+,wx_haze,,,weather
+,wx_heavy_rain,,,weather
+,wx_hurricane,,,weather
+,wx_ice,,,weather
+,wx_light_rain,,,weather
+,wx_moon,,,weather
+,wx_partly,,,weather
+,wx_rain,,,weather
+,wx_showers,,,weather
+,wx_smoke,,,weather
+,wx_snow,,,weather
+,wx_storm,,,weather
+,wx_sun,,,weather
+,wx_tornado,,,weather
+,wx_unknown,,,weather
+,wx_windy,,,weather
+,wx_wintry_mix,,,weather

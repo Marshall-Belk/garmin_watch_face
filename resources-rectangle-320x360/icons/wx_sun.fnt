@@ -1,0 +1,6 @@
+info face="wx_sun" size=26 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=26 base=26 scaleW=512 scaleH=351 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=2
+char id=111 x=22 y=326 width=10 height=10 xoffset=8 yoffset=8 xadvance=26 page=0 chnl=15
+char id=107 x=33 y=326 width=24 height=24 xoffset=1 yoffset=1 xadvance=26 page=0 chnl=15

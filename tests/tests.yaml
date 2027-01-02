@@ -1,0 +1,152 @@
+# Everything about the tests in one place: which watches, what each level runs, and every picture.
+# "runtests <level>" runs one level, here and on GitHub. README.md, "Test it", explains it all.
+# tools/test-config.ps1 reads this file, and stops with the line number if something is wrong.
+
+# Every screen size, and the watch that stands for it. Fonts and positions depend only on the
+# size, so a second watch of the same size would repeat the same test.
+screens:
+  466x466: fenix9pro51mm
+  454x454: fr965
+  416x416: fr265
+  390x390: fr165
+  360x360: fr265s
+  448x486: venux1
+  320x360: venusq2
+  280x280: fenix7x
+  260x260: fenix7
+  240x240: fenix7s
+  218x218: fr255s
+  208x208: fr55
+
+# Names for lists of watches. "all" is there by itself: one watch for every size above.
+watches:
+  # Marshall's own and the two best sellers. They also have three different screens.
+  popular: [fr265, vivoactive5, fr55]
+  # One per kind of screen, and the largest. GitHub uses it for every push to a branch.
+  push: [fr265, vivoactive5, fr55, fenix7, venux1, fenix9pro51mm]
+
+# What each level runs, and on which watches if the command names none: a watch, a screen size,
+# a name from above, or a list of those.
+levels:
+  smoke:
+    run: build
+    watches: all
+  unit:
+    run: unit-tests
+    watches: popular
+  # Pictures need ciqkit, so they never run on GitHub. Without accents, to keep it quick.
+  integration:
+    run: pictures
+    watches: fr265
+    pictures: [always-on, battery, themes]
+  # One package for every watch in manifest.xml, so it has no list of watches.
+  release:
+    run: store-package
+
+# How many runs of each level stay in test-output. Older ones are deleted after a run.
+keep: 10
+
+# Every picture starts from this and lists only what is different. The order never matters.
+defaults:
+  battery: 100
+  charging: false
+  clock: 12
+  units: metric
+
+# What the watch shows in each picture, and what to look for. Each name directly below is a
+# group, with its own folder and overview.
+pictures:
+  # Only the battery level differs: both sides of each color change, and both ends.
+  battery:
+    tests:
+      - BatteryTests.colorChangesAtTheRightLevels
+    pictures:
+      battery-100:
+        shows: A full battery, in 12-hour time.
+        look_for: Green up to the end, without crossing the outline.
+        tests:
+          - BatteryTests.fillStaysVisibleAndInside
+          - MetricsTests.time12Hour
+      battery-20:
+        shows: The last level that is still green.
+        look_for: Green. At 19% it turns yellow.
+        battery: 20
+      battery-19:
+        shows: The first level that is yellow.
+        look_for: Yellow. At 20% it is still green.
+        battery: 19
+      battery-11:
+        shows: The last level that is still yellow.
+        look_for: Yellow. At 10% it turns red.
+        battery: 11
+      battery-10:
+        shows: The first level that is red.
+        look_for: Red. At 11% it is still yellow.
+        battery: 10
+      battery-0:
+        shows: An empty battery.
+        look_for: A little red, so the warning stays visible.
+        battery: 0
+        tests:
+          - BatteryTests.fillStaysVisibleAndInside
+
+  # What no other group shows.
+  screens:
+    pictures:
+      rain:
+        shows: Rain at 9 degrees.
+        look_for: The rain cloud with blue drops, and everything else in its usual place.
+        weather:
+          condition: Rain
+          temperature: 9
+        tests:
+          - IconTests.weatherConditions
+      no-weather:
+        shows: No weather from the phone.
+        look_for: An empty top row, and nothing else moved.
+        weather: none
+      fahrenheit:
+        shows: A watch set to Fahrenheit.
+        look_for: A temperature of about 60, not about 17.
+        units: fahrenheit
+        tests:
+          - MetricsTests.temperature
+      snow-minus-18:
+        shows: Snow at -18 Celsius, which is 0 Fahrenheit, on a watch set to Fahrenheit.
+        look_for: The snow cloud, and 0 instead of -0.
+        units: fahrenheit
+        weather:
+          condition: Snow
+          temperature: -18
+        tests:
+          - IconTests.weatherConditions
+          - MetricsTests.temperature
+      always-on:
+        shows: Always-on mode.
+        look_for: Thin cream outlines on pure black, with only the date and time.
+        always_on: true
+
+  # A group with "setting" has a picture of every choice the watch offers for that setting, so a
+  # new theme is included by itself. <name> becomes the choice's name.
+  # 24-hour time always has four digits, so every digit color shows.
+  themes:
+    setting: Theme
+    table: design/themes.csv
+    shows: The face in the <name> theme, in 24-hour time.
+    look_for: This theme's own colors in the time and the three icons (Vanilla leaves the time empty), with weather and battery as in every theme.
+    clock: 24
+    tests:
+      - MetricsTests.time24Hour
+      - ThemeTests.everyChoiceIsComplete
+      - ThemeTests.themeColorsIconsButNotWeather
+
+  accents:
+    setting: Accent
+    # 0 is "Theme colors", which means no accent.
+    skip: [0]
+    table: design/accents.csv
+    shows: The <name> accent on the Vanilla theme.
+    look_for: One color in the time, the three icons and the sun, a cloud that stays white and a battery that stays green.
+    clock: 24
+    tests:
+      - ThemeTests.accentColorsAllButTheBattery

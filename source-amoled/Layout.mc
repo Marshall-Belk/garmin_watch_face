@@ -3,11 +3,6 @@ import Toybox.Lang;
 
 // Bright, full-color screens. This is the design as drawn, in a 416 px square.
 module Layout {
-    const BACKGROUND = 0xFBF5E6;
-    const INK = 0x111111;
-    const GREEN = 0x6CC47A;
-    const YELLOW = 0xFFCB3D;
-    const RED = 0xEF3E42;
     const PEN = 2;
 
     const WEATHER_X = 208;
@@ -21,7 +16,7 @@ module Layout {
     const ICON_SIZE = 46;
     const WEATHER_SIZE = 34;
 
-    // The three data spots. Each is an emblem with its value below.
+    // The three data spots. Each is an icon with its value below.
     const LEFT_X = 108;
     const LEFT_Y = 254;
     const MIDDLE_X = 208;
@@ -37,7 +32,7 @@ module Layout {
     const BATTERY_HEIGHT = 16;
 
     function drawBackground(dc as Graphics.Dc) as Void {
-        dc.setColor(INK, BACKGROUND);
+        dc.setColor(Palette.INK, Palette.PAPER);
         dc.clear();
     }
 

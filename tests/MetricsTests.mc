@@ -5,6 +5,7 @@ import Toybox.Test;
 (:test)
 module MetricsTests {
 
+    // 12-hour time: midnight and noon are 12, with no leading zero.
     (:test)
     function time12Hour(logger as Logger) as Boolean {
         Test.assertEqualMessage(Metrics.formatTime(0, 5, false), "12:05", "just after midnight");
@@ -14,6 +15,7 @@ module MetricsTests {
         return true;
     }
 
+    // 24-hour time: midnight is 00, with a leading zero.
     (:test)
     function time24Hour(logger as Logger) as Boolean {
         Test.assertEqualMessage(Metrics.formatTime(0, 5, true), "00:05", "just after midnight");
@@ -22,7 +24,7 @@ module MetricsTests {
         return true;
     }
 
-    // Garmin counts days and months from 1, our name lists from 0.
+    // The right day and month names: Garmin counts both from 1, our name lists from 0.
     (:test)
     function dateNames(logger as Logger) as Boolean {
         Test.assertEqualMessage(Metrics.formatDate(1, 1, 1), "Sun, Jan 1", "first of each list");
@@ -30,6 +32,7 @@ module MetricsTests {
         return true;
     }
 
+    // Steps get a comma from 1,000, and a real zero isn't shown as a missing reading.
     (:test)
     function steps(logger as Logger) as Boolean {
         Test.assertEqualMessage(Metrics.formatSteps(null), "--", "no reading");
@@ -40,6 +43,7 @@ module MetricsTests {
         return true;
     }
 
+    // Celsius and Fahrenheit, below zero too, and never -0.
     (:test)
     function temperature(logger as Logger) as Boolean {
         Test.assertEqualMessage(Metrics.formatTemperature(9, false), "9°", "Celsius");

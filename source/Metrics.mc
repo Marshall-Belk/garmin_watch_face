@@ -2,7 +2,6 @@ import Toybox.Activity;
 import Toybox.ActivityMonitor;
 import Toybox.Lang;
 import Toybox.Math;
-import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -64,10 +63,6 @@ module Metrics {
         return NO_DATA;
     }
 
-    function stepsText() as String {
-        return formatSteps(ActivityMonitor.getInfo().steps);
-    }
-
     function formatSteps(steps as Number?) as String {
         if (steps == null) {
             return NO_DATA;
@@ -78,30 +73,14 @@ module Metrics {
         return (steps / 1000).toString() + "," + (steps % 1000).format("%03d");
     }
 
-    function bodyBatteryText() as String {
-        var samples = SensorHistory.getBodyBatteryHistory({
-            :period => 3,
-            :order => SensorHistory.ORDER_NEWEST_FIRST
-        });
-        for (var s = samples.next(); s != null; s = samples.next()) {
-            var level = s.data;
-            if (level != null) {
-                return level.toNumber().toString();
-            }
-        }
-        return NO_DATA;
-    }
-
     function watchBattery() as Number {
         return System.getSystemStats().battery.toNumber();
     }
 
+    // Null without a reading, which leaves the weather out.
     function temperatureText(now as Weather.CurrentConditions) as String? {
         var celsius = now.temperature;
-        if (celsius == null) {
-            return null;
-        }
-        return formatTemperature(celsius, System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE);
+        return celsius == null ? null : IconData.formatDegrees(celsius);
     }
 
     // Rounds to a whole number before making text, because -0.4 formatted directly is "-0".
@@ -113,45 +92,45 @@ module Metrics {
         return Math.round(degrees).toNumber() + "°";
     }
 
-    // Garmin has 54 weather conditions; 21 emblems cover them.
-    function weatherIcon(now as Weather.CurrentConditions) as ResourceId {
+    // Garmin has 54 weather conditions; 21 icons cover them.
+    function weatherIcon(now as Weather.CurrentConditions) as Number {
         return conditionIcon(now.condition, isNight(now));
     }
 
-    function conditionIcon(condition as Number?, night as Boolean) as ResourceId {
+    function conditionIcon(condition as Number?, night as Boolean) as Number {
         if (condition == null) {
-            return Rez.Drawables.WxUnknown;
+            return Icons.WX_UNKNOWN;
         }
         switch (condition) {
             case Weather.CONDITION_CLEAR:
             case Weather.CONDITION_MOSTLY_CLEAR:
             case Weather.CONDITION_FAIR:
-                return night ? Rez.Drawables.WxMoon : Rez.Drawables.WxSun;
+                return night ? Icons.WX_MOON : Icons.WX_SUN;
 
             case Weather.CONDITION_PARTLY_CLEAR:
             case Weather.CONDITION_PARTLY_CLOUDY:
             case Weather.CONDITION_THIN_CLOUDS:
-                return night ? Rez.Drawables.WxMoon : Rez.Drawables.WxPartly;
+                return night ? Icons.WX_MOON : Icons.WX_PARTLY;
 
             case Weather.CONDITION_SCATTERED_SHOWERS:
             case Weather.CONDITION_LIGHT_SHOWERS:
             case Weather.CONDITION_SHOWERS:
             case Weather.CONDITION_HEAVY_SHOWERS:
             case Weather.CONDITION_CHANCE_OF_SHOWERS:
-                return Rez.Drawables.WxShowers;
+                return Icons.WX_SHOWERS;
 
             case Weather.CONDITION_LIGHT_RAIN:
             case Weather.CONDITION_DRIZZLE:
             case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN:
-                return Rez.Drawables.WxLightRain;
+                return Icons.WX_LIGHT_RAIN;
 
             case Weather.CONDITION_RAIN:
             case Weather.CONDITION_UNKNOWN_PRECIPITATION:
             case Weather.CONDITION_FREEZING_RAIN:
-                return Rez.Drawables.WxRain;
+                return Icons.WX_RAIN;
 
             case Weather.CONDITION_HEAVY_RAIN:
-                return Rez.Drawables.WxHeavyRain;
+                return Icons.WX_HEAVY_RAIN;
 
             case Weather.CONDITION_SNOW:
             case Weather.CONDITION_LIGHT_SNOW:
@@ -159,7 +138,7 @@ module Metrics {
             case Weather.CONDITION_CHANCE_OF_SNOW:
             case Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW:
             case Weather.CONDITION_FLURRIES:
-                return Rez.Drawables.WxSnow;
+                return Icons.WX_SNOW;
 
             case Weather.CONDITION_WINTRY_MIX:
             case Weather.CONDITION_LIGHT_RAIN_SNOW:
@@ -168,53 +147,53 @@ module Metrics {
             case Weather.CONDITION_CHANCE_OF_RAIN_SNOW:
             case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN_SNOW:
             case Weather.CONDITION_SLEET:
-                return Rez.Drawables.WxWintryMix;
+                return Icons.WX_WINTRY_MIX;
 
             case Weather.CONDITION_HAIL:
-                return Rez.Drawables.WxHail;
+                return Icons.WX_HAIL;
 
             case Weather.CONDITION_ICE:
             case Weather.CONDITION_ICE_SNOW:
-                return Rez.Drawables.WxIce;
+                return Icons.WX_ICE;
 
             case Weather.CONDITION_THUNDERSTORMS:
             case Weather.CONDITION_SCATTERED_THUNDERSTORMS:
             case Weather.CONDITION_CHANCE_OF_THUNDERSTORMS:
-                return Rez.Drawables.WxStorm;
+                return Icons.WX_STORM;
 
             case Weather.CONDITION_TORNADO:
-                return Rez.Drawables.WxTornado;
+                return Icons.WX_TORNADO;
 
             case Weather.CONDITION_HURRICANE:
             case Weather.CONDITION_TROPICAL_STORM:
-                return Rez.Drawables.WxHurricane;
+                return Icons.WX_HURRICANE;
 
             case Weather.CONDITION_WINDY:
             case Weather.CONDITION_SQUALL:
-                return Rez.Drawables.WxWindy;
+                return Icons.WX_WINDY;
 
             case Weather.CONDITION_FOG:
             case Weather.CONDITION_MIST:
-                return Rez.Drawables.WxFog;
+                return Icons.WX_FOG;
 
             case Weather.CONDITION_HAZY:
             case Weather.CONDITION_HAZE:
-                return Rez.Drawables.WxHaze;
+                return Icons.WX_HAZE;
 
             case Weather.CONDITION_DUST:
             case Weather.CONDITION_SAND:
             case Weather.CONDITION_SANDSTORM:
-                return Rez.Drawables.WxDust;
+                return Icons.WX_DUST;
 
             case Weather.CONDITION_SMOKE:
             case Weather.CONDITION_VOLCANIC_ASH:
-                return Rez.Drawables.WxSmoke;
+                return Icons.WX_SMOKE;
 
             case Weather.CONDITION_UNKNOWN:
-                return Rez.Drawables.WxUnknown;
+                return Icons.WX_UNKNOWN;
 
             default:
-                return Rez.Drawables.WxCloud;
+                return Icons.WX_CLOUD;
         }
     }
 

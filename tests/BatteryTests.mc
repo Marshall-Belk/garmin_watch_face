@@ -4,15 +4,16 @@ import Toybox.Test;
 (:test)
 module BatteryTests {
 
-    // Both sides of each edge, because an off-by-one there is the likeliest mistake.
+    // Green ends at 20% and yellow at 11%. Checks both sides of each edge, because an off-by-one
+    // there is the likeliest mistake.
     (:test)
     function colorChangesAtTheRightLevels(logger as Logger) as Boolean {
-        Test.assertEqualMessage(Battery.color(100), Layout.GREEN, "100% is green");
-        Test.assertEqualMessage(Battery.color(20), Layout.GREEN, "20% is the last green");
-        Test.assertEqualMessage(Battery.color(19), Layout.YELLOW, "19% is the first yellow");
-        Test.assertEqualMessage(Battery.color(11), Layout.YELLOW, "11% is the last yellow");
-        Test.assertEqualMessage(Battery.color(10), Layout.RED, "10% is the first red");
-        Test.assertEqualMessage(Battery.color(0), Layout.RED, "0% is red");
+        Test.assertEqualMessage(Battery.color(100), Palette.BATTERY_GREEN, "100% is green");
+        Test.assertEqualMessage(Battery.color(20), Palette.BATTERY_GREEN, "20% is the last green");
+        Test.assertEqualMessage(Battery.color(19), Palette.BATTERY_YELLOW, "19% is the first yellow");
+        Test.assertEqualMessage(Battery.color(11), Palette.BATTERY_YELLOW, "11% is the last yellow");
+        Test.assertEqualMessage(Battery.color(10), Palette.BATTERY_RED, "10% is the first red");
+        Test.assertEqualMessage(Battery.color(0), Palette.BATTERY_RED, "0% is red");
         return true;
     }
 
@@ -27,21 +28,22 @@ module BatteryTests {
             }
         }
         Test.assertEqualMessage(seen.size(), 3, "two changes from full to empty");
-        return seen[0] == Layout.GREEN && seen[1] == Layout.YELLOW && seen[2] == Layout.RED;
+        return seen[0] == Palette.BATTERY_GREEN && seen[1] == Palette.BATTERY_YELLOW && seen[2] == Palette.BATTERY_RED;
     }
 
-    // The emblem and the drawn battery can both be on screen, so they must agree.
+    // The battery icon and the drawn battery can both be on screen, so their colors must agree.
     (:test)
-    function emblemMatchesTheColor(logger as Logger) as Boolean {
+    function iconMatchesTheColor(logger as Logger) as Boolean {
         for (var level = 0; level <= 100; level++) {
             var color = Battery.color(level);
-            var expected = color == Layout.GREEN ? Rez.Drawables.Battery
-                : (color == Layout.YELLOW ? Rez.Drawables.BatteryYellow : Rez.Drawables.BatteryRed);
+            var expected = color == Palette.BATTERY_GREEN ? Icons.BATTERY
+                : (color == Palette.BATTERY_YELLOW ? Icons.BATTERY_YELLOW : Icons.BATTERY_RED);
             Test.assertMessage(Battery.picture(level) == expected, "different at " + level + "%");
         }
         return true;
     }
 
+    // The colored part is never invisible when empty, and never crosses the outline when full.
     (:test)
     function fillStaysVisibleAndInside(logger as Logger) as Boolean {
         Test.assertEqualMessage(Battery.fill(0, 28, 6), 6, "empty still shows some red");

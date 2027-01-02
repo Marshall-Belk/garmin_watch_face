@@ -1,7 +1,7 @@
 import Toybox.Application.Properties;
 import Toybox.Lang;
 
-// Which emblem each data spot shows. The phone settings and the menu on the watch both store
+// Which icon each data spot shows. The phone settings and the menu on the watch both store
 // their choice here, so it doesn't matter which one the wearer uses.
 module Spots {
 
@@ -13,10 +13,10 @@ module Spots {
     const ROW_WIDTH = 130;
     // Left to right. Must match the property names in resources/settings/settings.xml.
     const KEYS = ["LeftSpot", "MiddleSpot", "RightSpot"] as Array<String>;
-    const DEFAULTS = [Emblems.HEART, Emblems.STEPS, Emblems.BOLT] as Array<Number>;
+    const DEFAULTS = [Icons.HEART, Icons.STEPS, Icons.BOLT] as Array<Number>;
 
     function kind(spot as Number) as Number {
-        return EmblemData.kindOr(Properties.getValue(KEYS[spot]), DEFAULTS[spot]);
+        return IconData.kindOr(Properties.getValue(KEYS[spot]), DEFAULTS[spot]);
     }
 
     function save(spot as Number, kind as Number) as Void {
@@ -24,7 +24,7 @@ module Spots {
     }
 
     // Whether a touch lands on a spot drawn at this x (its center) and y (its top). The area
-    // covers the emblem, its value and a margin, because a finger hides what it aims at.
+    // covers the icon, its value and a margin, because a finger hides what it aims at.
     function isTouched(touchX as Number, touchY as Number, x as Number, y as Number,
                        width as Number, height as Number, margin as Number) as Boolean {
         return (touchX - x).abs() <= width / 2

@@ -1,0 +1,10 @@
+number,id,label,color,color_64,second_64,color_8,second_8
+0,theme,Theme colors,,,,,
+1,red,Red,#F47F82,#FF5555,#FFAAAA,#FF0000,#FFFFFF
+2,orange,Orange,#FFBC80,#FFAA55,#FFFFAA,,
+3,yellow,Yellow,#FFDB7A,#FFFF55,#FFFFAA,#FFFF00,#FFFFFF
+4,green,Green,#9AD8A3,#AAFFAA,#FFFFFF,#00FF00,#FFFFFF
+5,teal,Teal,#8FDAD1,#55FFFF,#AAFFFF,,
+6,blue,Blue,#8FC4F5,#55AAFF,#AAFFFF,#00FFFF,#FFFFFF
+7,purple,Purple,#C3AEF2,#AAAAFF,#FFFFFF,,
+8,pink,Pink,#F8ABC8,#FFAAFF,#FFFFFF,#FF00FF,#FFFFFF

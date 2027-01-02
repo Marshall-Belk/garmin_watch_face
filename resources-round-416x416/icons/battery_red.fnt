@@ -1,0 +1,7 @@
+info face="battery_red" size=46 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=46 base=46 scaleW=512 scaleH=573 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="icons.png"
+chars count=3
+char id=119 x=194 y=433 width=35 height=20 xoffset=3 yoffset=13 xadvance=46 page=0 chnl=15
+char id=114 x=230 y=433 width=8 height=20 xoffset=3 yoffset=13 xadvance=46 page=0 chnl=15
+char id=107 x=239 y=433 width=42 height=22 xoffset=2 yoffset=12 xadvance=46 page=0 chnl=15

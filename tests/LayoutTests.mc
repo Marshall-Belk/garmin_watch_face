@@ -56,16 +56,15 @@ module LayoutTests {
         return ok;
     }
 
+    // The widest weather, date, time and battery stay inside the round or square screen. The
+    // values in the spots have their own test below.
     (:test)
     function rowsFitTheScreen(logger as Logger) as Boolean {
         var weather = px(Layout.WEATHER_SIZE) + px(7) + widthOf("-40°", Rez.Fonts.DateFont);
         var battery = px(Layout.BATTERY_WIDTH) + px(15) + widthOf("100%", Rez.Fonts.SmallFont);
-        var values = Layout.SPOTS_Y + Layout.VALUE_DROP;
         var ok = fits(logger, "weather", Layout.WEATHER_X, Layout.WEATHER_TEXT_Y, weather, Rez.Fonts.DateFont);
         ok = fits(logger, "date", Layout.DATE_X, Layout.DATE_Y, widthOf("Wed, Nov 30", Rez.Fonts.DateFont), Rez.Fonts.DateFont) && ok;
         ok = fits(logger, "time", 208, Layout.TIME_Y, widthOf("22:22", Rez.Fonts.TimeFont), Rez.Fonts.TimeFont) && ok;
-        ok = fits(logger, "heart rate", Layout.LEFT_X, values, widthOf("200", Rez.Fonts.ValueFont), Rez.Fonts.ValueFont) && ok;
-        ok = fits(logger, "Body Battery", Layout.RIGHT_X, values, widthOf("100", Rez.Fonts.ValueFont), Rez.Fonts.ValueFont) && ok;
         return fits(logger, "watch battery", 208, Layout.BATTERY_TEXT_Y, battery, Rez.Fonts.SmallFont) && ok;
     }
 
@@ -137,6 +136,7 @@ module LayoutTests {
             && px(Layout.RIGHT_X) - px(Layout.MIDDLE_X) > px(Layout.SPOT_WIDTH);
     }
 
+    // The longest step count leaves a gap to the values beside it.
     (:test)
     function valuesDoNotTouch(logger as Logger) as Boolean {
         var steps = widthOf("99,999", Rez.Fonts.ValueFont) / 2;

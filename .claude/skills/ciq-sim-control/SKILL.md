@@ -40,9 +40,9 @@ prints the path it wrote.
 
 ## Configs & verifying
 
-- Named configs live in the toolkit's `scenarios/default.scenarios` + a project-local
-  `scenarios.local` (`name: battery=25 charging=on` or
-  `name: ui:weather --avail on --cond Snow --temp -4`).
+- Named configs live in the toolkit's `scenarios/default.scenarios` (`name: battery=25 charging=on` or
+  `name: ui:weather --avail on --cond Snow --temp -4`). This project's own are in
+  `tests/tests.yaml`; every `runtests integration` copies them to `test-output/ciqkit-states.txt` for ciqkit.
 - Verify a change: `ciqkit sim reload` → set the state → `shot` and READ the PNG. Prefer a
   unit test (`ciqkit test`) for logic; use screenshots to confirm the visual.
 
