@@ -63,7 +63,7 @@ module IconData {
         }
         switch (kind) {
             case Icons.HEART: return Metrics.heartRateText();
-            case Icons.BOLT: return Metrics.bodyBatteryText();
+            case Icons.BOLT:
             case Icons.STRESS:
             case Icons.PULSE_OX:
             case Icons.WATCH_TEMP: return historyText(kind);
@@ -117,7 +117,9 @@ module IconData {
     function historyText(kind as Number) as String {
         var options = { :period => 3, :order => SensorHistory.ORDER_NEWEST_FIRST };
         var samples = null;
-        if (kind == Icons.STRESS) {
+        if (kind == Icons.BOLT) {
+            samples = SensorHistory.getBodyBatteryHistory(options);
+        } else if (kind == Icons.STRESS) {
             if (SensorHistory has :getStressHistory) {
                 samples = SensorHistory.getStressHistory(options);
             }

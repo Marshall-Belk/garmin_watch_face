@@ -141,6 +141,30 @@ def pixel_icon(page, svg, px, style):
     return out
 
 
+class Atlas:
+    """One picture with every character of a font, in rows from the top left."""
+
+    def __init__(self, width):
+        self.width, self.x, self.y, self.row, self.placed = width, 0, 0, 0, []
+
+    def add(self, char, glyph, left, top, advance):
+        """Places a character and returns its line for the .fnt file."""
+        if self.x + glyph.width + 1 > self.width:
+            self.x, self.y, self.row = 0, self.y + self.row + 1, 0
+        x, y = self.x, self.y
+        self.placed.append((glyph, (x, y)))
+        self.x, self.row = x + glyph.width + 1, max(self.row, glyph.height)
+        return (f"char id={ord(char)} x={x} y={y} width={glyph.width} height={glyph.height} "
+                f"xoffset={left} yoffset={top} xadvance={advance} page=0 chnl=15")
+
+    def save(self, path):
+        picture = Image.new("L", (self.width, self.y + self.row), 0)
+        for glyph, place in self.placed:
+            picture.paste(glyph, place)
+        picture.save(path, optimize=True)
+        return picture
+
+
 def bitmap_font(page, out, name, spec, k, crisp, solid=False, dots=1):
     chars, size, line, spacing, stroke = spec
     size, line, spacing, stroke = size * k, round(line * k), spacing * k, stroke * k
@@ -158,25 +182,13 @@ def bitmap_font(page, out, name, spec, k, crisp, solid=False, dots=1):
                 if (x + y) % dots:
                     img.putpixel((x, y), 0)
     widths = page.evaluate("[...document.querySelectorAll('span')].map(s=>s.getBoundingClientRect().width)")
-    atlas_w = 512 if stroke else 256
-    x = y = row = 0
-    placed, rows = [], []
+    atlas, rows = Atlas(512 if stroke else 256), []
     for i, c in enumerate(chars):
         g = img.crop((i * cell, 0, (i + 1) * cell, img.height))
         box = g.getbbox() or (pad, pad, pad + 1, pad + 1)
-        g = g.crop(box)
-        if x + g.width + 1 > atlas_w:
-            x, y, row = 0, y + row + 1, 0
-        placed.append((g, x, y))
-        rows.append(f"char id={ord(c)} x={x} y={y} width={g.width} height={g.height} "
-                    f"xoffset={box[0] - pad} yoffset={box[1] - pad} "
-                    f"xadvance={round(widths[i] + spacing)} page=0 chnl=15")
-        x, row = x + g.width + 1, max(row, g.height)
-    atlas = Image.new("L", (atlas_w, y + row), 0)
-    for g, gx, gy in placed:
-        atlas.paste(g, (gx, gy))
-    atlas.save(out / f"{name}.png", optimize=True)
-    write_fnt(out / f"{name}.fnt", f"{name}.png", size, line, round(line * .78), atlas, rows)
+        rows.append(atlas.add(c, g.crop(box), box[0] - pad, box[1] - pad, round(widths[i] + spacing)))
+    picture = atlas.save(out / f"{name}.png")
+    write_fnt(out / f"{name}.fnt", picture, size, line, round(line * .78), rows, f"{name}.png")
 
 
 def coverage(page, svg, colors, px, n, back="#000", front="#fff"):
@@ -250,7 +262,7 @@ def icon_fonts(page, folder, style, k):
     theme or accent gives it. All share one picture; the compiler takes out what each needs."""
     folder.mkdir(parents=True, exist_ok=True)
     hex_of = {name: color for color, name in tables.known_colors().items()}
-    atlas_w, x, y, row, placed = 512, 0, 0, 0, []
+    atlas = Atlas(512)
     for icon in ICONS:
         px = round((style["weather"] if icon["icon"].startswith("wx_") else ICON) * k)
         drawing = page, tables.icon_svg(icon["icon"]), [hex_of[n] for n in icon["layers"]], hex_of["ink"], px
@@ -258,33 +270,24 @@ def icon_fonts(page, folder, style, k):
         rows = []
         for layer, mask in zip([*icon["layers"], "ink"], masks):
             box = mask.getbbox() or (0, 0, 1, 1)
-            glyph = mask.crop(box)
-            if x + glyph.width + 1 > atlas_w:
-                x, y, row = 0, y + row + 1, 0
-            placed.append((glyph, x, y))
-            rows.append(f"char id={ord(tables.LETTERS[layer])} x={x} y={y} width={glyph.width} height={glyph.height} "
-                        f"xoffset={box[0]} yoffset={box[1]} xadvance={px} page=0 chnl=15")
-            x, row = x + glyph.width + 1, max(row, glyph.height)
+            rows.append(atlas.add(tables.LETTERS[layer], mask.crop(box), box[0], box[1], px))
         icon["font"] = (px, rows)
-    atlas = Image.new("L", (atlas_w, y + row), 0)
-    for glyph, gx, gy in placed:
-        atlas.paste(glyph, (gx, gy))
-    atlas.save(folder / "icons.png", optimize=True)
+    picture = atlas.save(folder / "icons.png")
     for icon in ICONS:
         px, rows = icon["font"]
-        write_fnt(folder / f"{icon['icon']}.fnt", "icons.png", px, px, px, atlas, rows)
+        write_fnt(folder / f"{icon['icon']}.fnt", picture, px, px, px, rows, "icons.png")
     (folder / "icons.xml").write_text("<fonts>\n" + "".join(
         f'    <font id="{camel(i["icon"])}Icon" filename="{i["icon"]}.fnt" antialias="{str(not style["colors"]).lower()}" />\n'
         for i in ICONS) + "</fonts>\n", newline="\n")
 
 
-def write_fnt(path, picture, size, line, base, atlas, rows):
+def write_fnt(path, picture, size, line, base, rows, file):
     path.write_text("\n".join([
         f'info face="{path.stem}" size={round(size)} bold=0 italic=0 charset="" unicode=1 stretchH=100 '
         'smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0',
-        f"common lineHeight={line} base={base} scaleW={atlas.width} scaleH={atlas.height} "
+        f"common lineHeight={line} base={base} scaleW={picture.width} scaleH={picture.height} "
         "pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0",
-        f'page id=0 file="{picture}"', f"chars count={len(rows)}", *rows]) + "\n", newline="\n")
+        f'page id=0 file="{file}"', f"chars count={len(rows)}", *rows]) + "\n", newline="\n")
 
 
 def camel(name):
@@ -422,9 +425,8 @@ def write_palettes():
 
     def module(themes, bodies):
         fill = "Rez.Fonts.FillFont" if len(themes) > 1 else "null"
-        rows = lambda key, items, kind="Strings", ending="": [(r["number"], f"Rez.{kind}.{key}{camel(r['id'])}") for r in items]
         def names(name, key, items, kind, about):
-            r = rows(key, items, kind)
+            r = [(r["number"], f"Rez.{kind}.{key}{camel(r['id'])}") for r in items]
             return choose(name, r[1:], r[0][1], "", about, "ResourceId", "number")
         text = names("themeLabel", "Theme", themes, "Strings", "") + names("accentLabel", "Accent", ACCENTS, "Strings", "")
         if len(themes) > 1:

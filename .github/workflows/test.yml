@@ -1,15 +1,18 @@
 name: Tests
 
-# A push to a branch runs the "push" level of tests/levels.conf. A merge into main runs "full".
-# Both are the same as "runtests <level>" on a PC. To run "full" before merging, use
+# A push to a branch runs "runtests unit push": the unit tests on the watches that
+# tests/tests.yaml calls "push". A merge into main runs "runtests unit all" and "runtests
+# release". Both are the same as on a PC. To run the checks of main before merging, use
 # "Run workflow" on GitHub's Actions page and pick the branch.
 on:
   push:
   workflow_dispatch:
     inputs:
-      level:
-        description: Level from tests/levels.conf (picture levels only work on a PC)
-        default: full
+      checks:
+        description: The checks of main (every screen size and the release build), or those of a branch
+        type: choice
+        options: [main, branch]
+        default: main
 
 permissions:
   contents: read
@@ -28,11 +31,18 @@ jobs:
       # github.com/matco/connectiq-tester. The digest pins one exact copy, so nobody can
       # change what runs here. Update it when adding a watch that is newer than the image.
       GARMIN_IMAGE: ghcr.io/matco/connectiq-tester@sha256:802009faf9d65f4c321c059038272e027a79b120cf932abbb00856ae7cc4204f
-      LEVEL: ${{ inputs.level || (github.ref == 'refs/heads/main' && 'full' || 'push') }}
+      # "main" or "branch": what was picked by hand, or else what was pushed to.
+      CHECKS: ${{ inputs.checks || (github.ref == 'refs/heads/main' && 'main' || 'branch') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: docker pull --quiet "$GARMIN_IMAGE"
-      - run: ./tools/runtests.ps1 $env:LEVEL
+      - name: Unit tests
+        run: ./tools/runtests.ps1 unit $(if ($env:CHECKS -eq 'main') { 'all' } else { 'push' })
+        shell: pwsh
+      # Also after a failed test, so one run shows all the problems.
+      - name: Release build for every watch
+        if: ${{ !cancelled() && env.CHECKS == 'main' }}
+        run: ./tools/runtests.ps1 release
         shell: pwsh

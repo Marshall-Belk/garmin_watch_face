@@ -1,13 +1,14 @@
-# Runs one test level from tests/levels.conf.
+# Runs one test level from tests/tests.yaml.
 #
-#   runtests                 list the levels
-#   runtests quick           run a level
-#   runtests quick fr55      run it on another watch instead
+#   runtests                                     list the levels and the names it knows
+#   runtests unit                                run a level on its own watches
+#   runtests unit fr265, fr55                    on these watches instead
+#   runtests unit 416x416 popular                a screen size, or a name from tests.yaml
+#   runtests integration fr55 -only accents      only these pictures
 #
 # On a PC the work is done by ciqkit. When GARMIN_IMAGE names a Docker image that holds the
 # Garmin SDK, as on GitHub, it is done there by tools/garmin-linux.sh, because ciqkit only
 # runs on Windows. Must work in Windows PowerShell 5.1 and in PowerShell 7 on Linux.
-param([string]$Level = '', [string]$Watch = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -17,40 +18,65 @@ function Stop-WithError([string]$Message) {
     [Console]::Error.WriteLine("runtests: $Message")
     exit 1
 }
+. (Join-Path $PSScriptRoot 'report.ps1')
+. (Join-Path $PSScriptRoot 'test-config.ps1')
 
-# --- read the levels ---------------------------------------------------------
-$levels = [ordered]@{}
-# Where each picture line is, for links: look/pictures.fr265.
-$lineOf = @{}
-$current = $null
-$number = 0
-foreach ($line in Get-Content -LiteralPath 'tests/levels.conf') {
-    $number++
-    $line = ($line -replace '#.*', '').Trim()
-    if (-not $line) { continue }
-    if ($line -match '^\[([\w-]+)\]$') {
-        $current = [ordered]@{}
-        $levels[$Matches[1]] = $current
-        $section = $Matches[1]
-    } elseif ($null -ne $current -and $line -match '^(build|unit|export|pictures\.\w+)\s*=\s*(.+)$') {
-        $lineOf["$section/$($Matches[1])"] = $number
-        $current[$Matches[1]] = @($Matches[2] -split '\s+')
-    } else {
-        Stop-WithError "tests/levels.conf has a line I can't read: $line"
-    }
+# --- what was asked ------------------------------------------------------------
+# PowerShell turns "fr265, fr55" into two words and cmd leaves the comma on, so both a comma
+# and a space separate. No param(): it would try to match -only itself.
+$asked = @($args | ForEach-Object { $_ } | ForEach-Object { "$_" -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.ToLowerInvariant() })
+$Level = if ($asked) { $asked[0] } else { '' }
+$askedWatches = @(); $only = @(); $afterOnly = $false
+foreach ($word in $asked | Select-Object -Skip 1) {
+    if ($word -in '-only', '--only') { $afterOnly = $true }
+    elseif ($word.StartsWith('-')) { Stop-WithError "I don't know '$word'. The only option is -only, for pictures: runtests integration fr55 -only accents" }
+    elseif ($afterOnly) { $only += $word }
+    else { $askedWatches += $word }
 }
+
+# --- what that means -----------------------------------------------------------
+$known = @(([xml](Get-Content -LiteralPath 'manifest.xml' -Raw)).SelectNodes('//*[local-name()="product"]') | ForEach-Object { $_.id })
+$unitTests = Get-UnitTests
+$config = Get-TestConfig
+$levels = $config.Levels
+$pictureNames = "groups: $(@($config.Groups.Keys) -join ', '), all. Single pictures: $(@($config.Groups.Values | ForEach-Object { $_.Pictures.Keys }) -join ', ')"
+$watchNames = "names: $(@(@($watchSets.Keys) + 'all') -join ', '). Screen sizes: $(@($screens.Keys) -join ', '). Or any watch in manifest.xml, such as fr265"
+
 if (-not $Level) {
-    Write-Host "Usage: runtests <level> [watch]`nLevels: $($levels.Keys -join ', ') (defined in tests/levels.conf)"
+    Write-Host "Usage: runtests <level> [watches] [-only pictures]   (all defined in tests/tests.yaml)`n`nLevels:"
+    foreach ($one in $levels.Values) {
+        $what = switch ($one.Run) {
+            'build' { 'compiles the app' } 'unit-tests' { "runs the $($unitTests.Count) unit tests" }
+            'pictures' { "saves pictures of: $($one.Pictures -join ', ')" } default { "builds the store package for all $($known.Count) watches" }
+        }
+        Write-Host ("  {0,-12} {1}{2}" -f $one.Name, $what, $(if ($one.Watches) { ". Watches: $($one.Watches -join ', ')" }))
+    }
+    Write-Host "`nWatches: $watchNames`n`nPictures: $pictureNames"
     exit 0
 }
-if (-not $levels.Contains($Level)) { Stop-WithError "no level '$Level'. Levels: $($levels.Keys -join ', ')" }
-$plan = $levels[$Level]
-# A watch is also the name of the folder that gets emptied, so only real ones pass.
-$known = @(([xml](Get-Content -LiteralPath 'manifest.xml' -Raw)).SelectNodes('//*[local-name()="product"]') | ForEach-Object { $_.id })
-$named = @($Watch) + @($plan['build']) + @($plan['unit']) + @($plan.Keys | Where-Object { $_ -like 'pictures.*' } | ForEach-Object { $_.Substring(9) })
-foreach ($name in $named | Where-Object { $_ }) {
-    if ($name -cnotin $known) { Stop-WithError "no watch '$name' in manifest.xml" }
+$renamed = @{ 'quick' = 'unit'; 'push' = 'unit push'; 'full' = 'unit all, then runtests release'; 'look' = 'integration'; 'look-full' = "integration $(if ($askedWatches) { $askedWatches } else { 'fr265 venux1 fenix7 fr55' }) -only all" }
+if (-not $levels.Contains($Level)) {
+    if ($renamed.ContainsKey($Level)) { Stop-WithError "'$Level' has a new name. Use: runtests $($renamed[$Level])" }
+    Stop-WithError "no level '$Level'. Levels: $(@($levels.Keys) -join ', ')"
 }
+$plan = $levels[$Level]
+if ($askedWatches -and $plan.Run -eq 'store-package') { Stop-WithError "'$Level' makes one package for all $($known.Count) watches, so it can't take a watch. To compile for some, use: runtests smoke $($askedWatches -join ' ')" }
+if ($afterOnly -and $plan.Run -ne 'pictures') { Stop-WithError "-only chooses pictures, and '$Level' takes none. Use it with: $(@($levels.Values | Where-Object { $_.Run -eq 'pictures' } | ForEach-Object { $_.Name }) -join ', ')" }
+if ($afterOnly -and -not $only) { Stop-WithError "-only needs the pictures you want. Picture $pictureNames" }
+
+$devices = @(if (-not $askedWatches) { $plan.Watches } else {
+    foreach ($word in $askedWatches) {
+        $found = @(Find-Watches $word)
+        if (-not $found -and (Test-PictureName $config.Groups $word)) { Stop-WithError "'$word' is a picture, not a watch. Put -only before it: runtests integration -only $word" }
+        if (-not $found) { Stop-WithError "'$word' is not a watch I know. Watch $watchNames" }
+        # Of a size, one number can be enough. A name stands for more than one on purpose.
+        $sizes = @(Find-Sizes $word)
+        if ($sizes.Count -gt 1) { Stop-WithError "more than one screen size has $word. Use one of: $($sizes -join ', ')" }
+        $found
+    }
+})
+$devices = @($devices | Select-Object -Unique)
+foreach ($word in $only) { if (-not (Test-PictureName $config.Groups $word)) { Stop-WithError "there is no picture '$word'. Picture $pictureNames" } }
 
 # --- the two ways to run a step ----------------------------------------------
 $image = $env:GARMIN_IMAGE
@@ -75,10 +101,10 @@ function Invoke-Program([string]$Program, [string[]]$Arguments) {
     }
     return ($LASTEXITCODE -eq 0)
 }
-# Runs a step for a watch. The app goes into test-output/<level>/<watch>/build, or for
-# 'export' into test-output/<level>/release.
+# Runs a step for a watch. The app goes into the watch's folder of this run, in build, or for
+# 'export' into the folder "package".
 function Invoke-Garmin([string]$Step, [string]$Device) {
-    $folder = if ($Step -eq 'export') { "test-output/$Level/release" } else { "test-output/$Level/$Device/build" }
+    $folder = if ($Step -eq 'export') { "$($script:thisRun.Path)/package" } else { "$($script:thisRun.Path)/$Device/build" }
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     if ($image) {
         # A new container per step, so every test starts with a fresh simulator.
@@ -104,75 +130,74 @@ function Remove-WorkFolders([string]$Folder) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
-. (Join-Path $PSScriptRoot 'report.ps1')
-if (-not $image) { foreach ($part in 'scenarios.ps1', 'pictures.ps1') { . (Join-Path $PSScriptRoot $part) } }
 
-# --- check the plan before running anything ------------------------------------
-$unitTests = Get-UnitTests
-$pictures = @($plan.Keys | Where-Object { $_ -like 'pictures.*' })
-if ($pictures -and $image) { Stop-WithError "level '$Level' takes pictures, which needs ciqkit on Windows" }
-if ($pictures -and $Watch) {
-    $pictures = @($pictures | Where-Object { $_ -eq "pictures.$Watch" })
-    if (-not $pictures) { Stop-WithError "level '$Level' has no pictures.$Watch line in tests/levels.conf" }
-}
-$wanted = @{}
-if ($pictures) {
-    $scenarios = Get-Scenarios
-    foreach ($key in $pictures) { $wanted[$key] = Select-Pictures $scenarios $plan[$key] $lineOf["$Level/$key"] }
-    Write-CiqkitStates $scenarios
+# --- check the pictures before running anything --------------------------------
+$wanted = [ordered]@{}
+if ($plan.Run -eq 'pictures') {
+    if ($image) { Stop-WithError "level '$Level' takes pictures, which needs ciqkit on Windows" }
+    . (Join-Path $PSScriptRoot 'pictures.ps1')
+    $names = if ($only) { $only } else { $plan.Pictures }
+    foreach ($device in $devices) {
+        $alwaysOn = Test-AlwaysOn $device
+        $wanted[$device] = Select-Pictures $config.Groups $names $alwaysOn
+        if (-not $alwaysOn -and (Select-Pictures $config.Groups $names $true | ForEach-Object { $_.Pictures } | Where-Object { $_ -and $_.State['always_on'] })) { Write-Host "Note: $device has no always-on mode, so that picture is left out." }
+        if (-not $wanted[$device]) { $wanted.Remove($device) }
+    }
+    $devices = @($wanted.Keys)
+    if (-not $devices) { Stop-WithError 'that leaves no picture to take' }
+    Write-CiqkitStates $config.Groups
 }
 
-# --- run every step, even after a failure, so one run shows all the problems ---
+# --- run everything, even after a failure, so one run shows all the problems ---
+$planned = @(if ($plan.Run -eq 'store-package') { 'package' } else { $devices })
+Start-Run $Level "runtests $($asked -join ' ')" $planned
 $results = @()
 function Add-Result([string]$Name, [bool]$Passed) {
     $script:results += [pscustomobject]@{ Name = $Name; Passed = $Passed }
 }
 
-if ($plan.Contains('export') -and $plan['export'][0] -eq 'yes' -and -not $Watch) {
+if ($plan.Run -eq 'store-package') {
     Write-Host "`n==> Release build for every watch"
-    $run = Start-Result 'release'
+    $run = Start-Result 'package'
     $said.Clear()
     $passed = Invoke-Garmin 'export' ''
     Write-Text (Join-Path $run.Folder 'build.log') $said
     Remove-WorkFolders $run.Folder
-    $body = @('[Build log](build.log)', '', 'The `.iq` file here is the release build: one package with the app for every watch, as the store wants it. The test apps in the other folders are not release builds.')
+    $body = @('[Build log](build.log)', '', 'The `.iq` file here is the release build: one package with the app for every watch, as the store wants it. What the other levels build is never published.')
     if (-not $passed) { $body = @('[Build log](build.log)', '', '## What the compiler said', '') + (Get-Trouble $said) }
-    Complete-Result $run $passed $(if ($passed) { 'Release build of every watch' } else { 'The release build failed' }) $body
+    Complete-Result $run $passed $(if ($passed) { "Release build of all $($known.Count) watches" } else { 'The release build failed' }) $body
     Add-Result 'release build, every watch' $passed
 }
-$steps = @('build', 'unit' | Where-Object { $plan.Contains($_) })
-$devices = @(if ($Watch) { if ($steps) { $Watch } } else { $steps | ForEach-Object { $plan[$_] } | Select-Object -Unique })
 foreach ($device in $devices) {
+    Write-Host "`n==> $Level $device"
+    if ($plan.Run -eq 'pictures') {
+        $source = if ($only) { 'asked for with `-only`' } else { "in [the $Level level]($up/$configFile#L$($plan.PicturesLine))" }
+        foreach ($part in Invoke-Pictures $device $wanted[$device] $source) { Add-Result $part.Name $part.Passed }
+        continue
+    }
     $run = Start-Result $device
     New-Item -ItemType Directory -Force -Path (Join-Path $run.Folder 'logs') | Out-Null
-    foreach ($step in $steps) {
-        if (-not $Watch -and $device -notin $plan[$step]) { continue }
-        Write-Host "`n==> $step $device"
-        $said.Clear()
-        $passed = Invoke-Garmin $step $device
-        if ($step -eq 'unit') { $passed = Complete-UnitResult $run $passed $said.ToArray() }
-        else {
-            Write-Text (Join-Path $run.Folder 'logs/build.log') $said
-            $body = @('[Build log](logs/build.log)', '')
-            if (-not $passed) { $body += Get-Trouble $said }
-            Complete-Result $run $passed $(if ($passed) { 'Compiled' } else { 'The build failed' }) $body
-        }
-        Add-Result "$step $device" $passed
+    $said.Clear()
+    if ($plan.Run -eq 'unit-tests') { $passed = Complete-UnitResult $run (Invoke-Garmin 'unit' $device) $said.ToArray() }
+    else {
+        $passed = Invoke-Garmin 'build' $device
+        Write-Text (Join-Path $run.Folder 'logs/build.log') $said
+        $body = @('[Build log](logs/build.log)', '')
+        if (-not $passed) { $body += '## What the compiler said', ''; $body += Get-Trouble $said }
+        Complete-Result $run $passed $(if ($passed) { 'Compiled' } else { 'The build failed' }) $body
     }
+    Add-Result $device $passed
     Remove-WorkFolders (Join-Path $run.Folder 'build')
-}
-foreach ($key in $pictures) {
-    $device = $key.Substring('pictures.'.Length)
-    Write-Host "`n==> pictures $device"
-    foreach ($part in Invoke-Pictures $device $wanted[$key]) { Add-Result $part.Name $part.Passed }
 }
 
 $failed = @($results | Where-Object { -not $_.Passed })
+# No result at all is not a pass.
+Complete-Run ($results.Count -gt 0 -and -not $failed)
 Write-Host "`n==> Level '$Level'"
 foreach ($r in $results) { Write-Host "  $(if ($r.Passed) { 'ok    ' } else { 'FAILED' }) $($r.Name)" }
-if ($results.Count -eq 0) { Stop-WithError "level '$Level' has nothing to run" }
-if (-not $image) { Write-Host "Results: test-output\$Level\results.md" }
-if ($pictures) { Write-Host 'Saved pictures prove nothing: look at them.' }
-if ($failed) { Write-Host "$($failed.Count) of $($results.Count) steps failed."; exit 1 }
+Remove-OldRuns $config.Keep
+if (-not $image) { Write-Host "Results: $($script:thisRun.Path)/results.md" }
+if ($plan.Run -eq 'pictures') { Write-Host 'Saved pictures prove nothing: look at them.' }
+if ($failed -or -not $results) { Write-Host "$($failed.Count) of $($results.Count) steps failed."; exit 1 }
 Write-Host "Passed: $($results.Count) of $($results.Count) steps."
 exit 0

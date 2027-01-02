@@ -7,48 +7,31 @@ module IconColors {
 
     // One color per layer, in the order of Icons.layers().
     function of(icon as Number, theme as Number, accent as Number) as Array<Number> {
+        var layers = Icons.layers(icon);
+        var first = firstSlot(layers);
         var coloring = Icons.coloring(icon);
+        // The default theme is the drawing's own colors, which weather and battery keep.
+        var colors = Palette.theme(coloring == Icons.THEMED ? theme : Palette.THEMES[0]);
+        // White areas take the pale shade of the icon's first color. Gray stays.
+        var white = first == null ? Palette.WHITE : colors[first * 2 + 1];
+        var gray = Palette.GRAY;
         var shades = coloring == Icons.STATUS ? null : Palette.accent(accent);
         if (shades != null) {
-            if (coloring == Icons.WEATHER) {
-                // Snow and clouds stay white.
-                shades[3] = Palette.WHITE;
-            }
-            return withAccent(Icons.layers(icon), shades);
+            // Snow and clouds stay white.
+            white = coloring == Icons.WEATHER ? Palette.WHITE : shades[3];
+            gray = shades[2];
         }
-        // The default theme is the drawing's own colors, which weather and battery keep.
-        return withTheme(Icons.layers(icon), Palette.theme(coloring == Icons.THEMED ? theme : Palette.THEMES[0]));
-    }
-
-    // White areas take the pale shade of the icon's first color. Gray stays.
-    function withTheme(layers as String, colors as Array<Number>) as Array<Number> {
-        var first = firstSlot(layers);
         var result = [] as Array<Number>;
         for (var i = 0; i < layers.length(); i++) {
             var layer = layers.substring(i, i + 1) as String;
-            if (layer.equals(Icons.WHITE_LAYER)) {
-                result.add(first == null ? Palette.WHITE : colors[first * 2 + 1]);
-            } else if (layer.equals(Icons.GRAY_LAYER)) {
-                result.add(Palette.GRAY);
+            var slot = Icons.SLOTS.find(layer);
+            if (slot == null) {
+                result.add(layer.equals(Icons.WHITE_LAYER) ? white : gray);
+            } else if (shades != null) {
+                // The icon's first color becomes the accent and every other a lighter shade of it.
+                result.add(slot == first ? shades[0] : shades[1]);
             } else {
-                result.add(colors[(Icons.SLOTS.find(layer) as Number) * 2]);
-            }
-        }
-        return result;
-    }
-
-    // The icon's first color becomes the accent and every other a lighter shade of it.
-    function withAccent(layers as String, shades as Array<Number>) as Array<Number> {
-        var first = firstSlot(layers);
-        var result = [] as Array<Number>;
-        for (var i = 0; i < layers.length(); i++) {
-            var layer = layers.substring(i, i + 1) as String;
-            if (layer.equals(Icons.WHITE_LAYER)) {
-                result.add(shades[3]);
-            } else if (layer.equals(Icons.GRAY_LAYER)) {
-                result.add(shades[2]);
-            } else {
-                result.add(Icons.SLOTS.find(layer) == first ? shades[0] : shades[1]);
+                result.add(colors[slot * 2]);
             }
         }
         return result;

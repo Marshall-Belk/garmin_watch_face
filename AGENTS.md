@@ -22,7 +22,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 | Set weather | `ciqkit sim weather --avail on --cond Rain --temp 9` |
 | Always-on mode, and back | `ciqkit sim display aod`, `ciqkit sim display high` |
 | Picture of several states | `ciqkit sim gallery low-battery full twelve-hour rain snow aod` |
-| Run a test level | `./runtests.cmd quick` (see "Test levels") |
+| Run the unit tests | `./runtests.cmd unit` (see "Test levels") |
 
 ## Workflow for every change
 
@@ -30,7 +30,7 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 2. **Plan.** Say what will change and why. For a new design, or if it could go more than one
    way, show the options and let Marshall choose before writing code.
 3. **Change one thing at a time**, so a bad result has one possible cause.
-4. **Run `./runtests.cmd quick`** and nothing larger (see "Test levels"). Fix errors;
+4. **Run `./runtests.cmd unit`** and nothing larger (see "Test levels"). Fix errors;
    never lower the type-check level.
 5. **Look at it.** Take an "after" picture in each state the change affects (table below),
    then open the picture and describe what it shows. A successful build says nothing about
@@ -40,12 +40,12 @@ Command list: `ciqkit help` and `ciqkit sim help`. More detail is in the `ciq-de
 
 | You changed | Check at least |
 | --- | --- |
-| Colors, positions, fonts | `./runtests.cmd look`; `./runtests.cmd look-full` if other screens change too |
+| Colors, positions, fonts | `./runtests.cmd integration`; add watches if other screens change too, such as `fr265 venux1 fenix7 fr55` |
 | Always-on drawing | `fr265` with `display aod`: black background, few lit pixels |
 | Weather | `rain`, `snow`, and `--avail off` (weather disappears, nothing else moves) |
 | Text formatting or null handling in `Metrics` | A unit test |
-| Icons, themes or accent colors (`design/`) | `./runtests.cmd look` (for an accent, `./runtests.cmd look-full fr265`), and the design page too, see below |
-| `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd quick`, then `./runtests.cmd quick <watch>` for one watch it affects |
+| Icons, themes or accent colors (`design/`) | `./runtests.cmd integration` (for an accent, `./runtests.cmd integration -only accents`), and the design page too, see below |
+| `manifest.xml`, `monkey.jungle`, resources | `./runtests.cmd unit`, then `./runtests.cmd smoke <watches>` for the ones it affects |
 
 ## Keep the design page current
 
@@ -66,8 +66,9 @@ Neither folder is in Git.
 
 - **`bin/` is only for builds.** Put no backups, scripts, drafts or pictures there.
 - **`test-output/` is for everything tests produce.** `results.md` there links to every result.
-  Each run replaces `<level>/<watch>/`: `results.md`, `logs/`, `build/` (a test build, never a
-  release) and `pictures/`. Keep nothing of your own there. Save pictures that check one
+  Each run makes `<level>/<date_time>/<watch>/`: `results.md`, `logs/`, `build/` (a test build,
+  never a release) and `pictures/`. Only the newest 10 runs of a level stay (`keep` in
+  `tests/tests.yaml`), so keep nothing of your own there. Save pictures that check one
   feature in `manual/<topic>/`, where `ciqkit test` also puts its output.
 - Test code stays in `tests/`. Never put output there: the compiler reads that folder as source.
 
@@ -85,37 +86,41 @@ Neither folder is in Git.
 
 ## Test levels
 
-`tests/levels.conf` defines the levels and `./runtests.cmd <level>` runs one, in PowerShell
-and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the same file.
+`tests/tests.yaml` defines the levels, watches and pictures. `./runtests.cmd <level>` runs one, in
+PowerShell and Git Bash alike. In Command Prompt it is `runtests <level>`. GitHub reads the same
+file. `./runtests.cmd` alone lists every level, watch name and picture.
 
-| Level | What it runs | When |
+| Level | What it runs | Its own watches |
 | --- | --- | --- |
-| `quick` | Unit tests on `fr265`, `vivoactive5` and `fr55` | **Agents: the only test level you run** |
-| `push` | Unit tests on six watches, one per kind of screen and the largest | GitHub, on every push to a branch |
-| `full` | Release build of every watch, unit tests on one watch per screen size | GitHub, when a branch is merged into main |
-| `look` | Pictures on `fr265` | A visual change |
-| `look-full` | Pictures on one watch per kind of screen | A visual change that affects other screens |
+| `smoke` | Compiles the app. No simulator | One for each of the 12 screen sizes |
+| `unit` | Unit tests. **Agents: the one you run after every change** | `popular`: `fr265`, `vivoactive5`, `fr55` |
+| `integration` | Pictures, for a visual change | `fr265` |
+| `release` | The store package for every watch | All, always |
 
-- **Run `quick` and nothing larger**, unless Marshall asks. GitHub runs the other two, and
-  repeating them here costs time without finding anything new.
+- **Other watches:** name them after the level, as in `./runtests.cmd unit fr265, fenix7`. A watch, a
+  screen size (`416x416`), or a name from `tests.yaml` (`popular`, `push`, `all`).
+- **Other pictures:** `./runtests.cmd integration fr55 -only accents`. Takes groups, single
+  pictures or `all`. Without `-only` there are no accents.
+- **Run `unit` on its own watches and nothing larger**, unless Marshall asks
+  or a table here says so. GitHub runs
+  `unit push` on every push to a branch, and `unit all` and `release` when it is merged into main.
+  Repeating those here costs time without finding anything new.
 - If you changed something those three watches never use, such as the 64-color code or
-  resources for another screen, also test one watch that does: `./runtests.cmd quick fenix7`. Otherwise
-  `quick` would pass whatever you broke.
-- After a failure, re-run only the watches that failed, one at a time in the same way.
+  resources for another screen, also test one watch that does: `./runtests.cmd unit fenix7`. Otherwise
+  `unit` would pass whatever you broke.
+- After a failure, re-run only the watches that failed, in the same way.
 - Say in your report which watches you tested and which you left to GitHub.
-- After a failure, read `test-output/<level>/<watch>/results.md`. Failures are at the top.
-- `look` and `look-full` close and reopen the simulator. They only save pictures: open every
-  `overview*.png` in `test-output/<level>/<watch>/pictures/`. Accents are only in `look-full`.
-  A new theme or accent is included by itself. For something else that has several looks, add
-  a group to `tests/scenarios.yaml`.
+- After a failure, read `results.md` in the watch's folder of that run. Failures are at the top.
+- `integration` closes and reopens the simulator. It only saves pictures: open every
+  `overview*.png` in the `pictures/` folder of each watch. A new theme or accent is included by
+  itself. For something else that has several looks, add a group to `tests/tests.yaml`.
 - Don't picture or test the same thing twice. Before adding a state or a test, look for one
   that already covers it.
-- Pictures live in `tests/scenarios.yaml`: `shows`, `look_for`, and only the state that differs
-  from `defaults`. A new one goes in a group there. `tests/levels.conf` says which watch takes
-  which group or single picture. `README.md`, "Take screenshots", lists the fields.
+- A new picture goes in a group in `tests/tests.yaml`: `shows`, `look_for`, and only the state
+  that differs from `defaults`. `README.md`, "Take screenshots", lists the fields.
 - New logic comes with a `(:test)` function in `tests/`, with a comment above `(:test)` that
   says what it checks. That comment is its text on the results page. Keep reading a
-  sensor and formatting its value apart, as `stepsText()` and `formatSteps()` do, so a test
+  sensor and formatting its value apart, as `timeText()` and `formatTime()` do, so a test
   can pass in any value.
 - Don't change a level, or remove a watch from one, to make a failure go away.
 

@@ -1,4 +1,4 @@
-# The picture levels of runtests.ps1: takes the pictures, then joins them into overviews.
+# The pictures of runtests.ps1: takes them, then joins them into overviews.
 # Only for a PC, because it needs ciqkit and the simulator. Windows PowerShell 5.1.
 Add-Type -AssemblyName System.Drawing
 
@@ -49,7 +49,7 @@ function Get-Choices([string]$Device, [string]$Setting) {
     $build = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $words = @($build.languages.PSObject.Properties)[0].Value
     $entry = $build.settings | Where-Object { $_.key -eq $Setting }
-    if (-not $entry) { Stop-WithError "tests/scenarios.yaml names a setting '$Setting' that the app doesn't have" }
+    if (-not $entry) { Stop-WithError "tests/tests.yaml names a setting '$Setting' that the app doesn't have" }
     return @($entry.configOptions | Sort-Object value | ForEach-Object {
         [pscustomobject]@{ Value = [int]$_.value; Label = [string]$words.($_.display) }
     })
@@ -124,7 +124,7 @@ function Get-Tiles([string]$Device, $Wanted) {
     $group = $Wanted.Group
     if (-not $group.Setting) {
         foreach ($picture in $Wanted.Pictures) {
-            New-Tile ($picture.Name -replace '-', ' ') $picture $picture.State "[$($picture.Name)]($up/$scenarioFile#L$($picture.Line))" 0
+            New-Tile ($picture.Name -replace '-', ' ') $picture $picture.State "[$($picture.Name)]($up/$configFile#L$($picture.Line))" 0
         }
         return
     }
@@ -136,7 +136,7 @@ function Get-Tiles([string]$Device, $Wanted) {
         $line = 0
         for ($i = 0; $i -lt $rows.Count; $i++) { if ($rows[$i].StartsWith("$($choice.Value),")) { $line = $i + 1 } }
         if (-not $line) { Stop-WithError "$($group.Table) has no row with number $($choice.Value), which the build offers" }
-        $tiles += New-Tile $choice.Label $group $group.State "[$($choice.Label)]($up/$($group.Table)#L$line) in the [$($group.Name) group]($up/$scenarioFile#L$($group.Line))" $choice.Value
+        $tiles += New-Tile $choice.Label $group $group.State "[$($choice.Label)]($up/$($group.Table)#L$line) in the [$($group.Name) group]($up/$configFile#L$($group.Line))" $choice.Value
     }
     return $tiles
 }
@@ -166,16 +166,15 @@ function Save-Tile($Tile, [scriptblock]$Prepare) {
     }
 }
 
-# Takes everything a level wants of one watch and writes its page. Returns a name and a result
-# for each part.
-function Invoke-Pictures([string]$Device, $Wanted) {
+# Takes the wanted pictures of one watch and writes its page. $Source says who asked for them.
+# Returns a name and a result for each part.
+function Invoke-Pictures([string]$Device, $Wanted, [string]$Source) {
     $run = Start-Result $Device
     $pictures = Join-Path $run.Folder 'pictures'
     New-Item -ItemType Directory -Force -Path $pictures, (Join-Path $run.Folder 'logs') | Out-Null
-    $source = "[the $Level level]($up/tests/levels.conf#L$($lineOf["$Level/pictures.$Device"]))"
     $groups = @(foreach ($one in $Wanted) {
         $name = $one.Group.Name
-        [pscustomobject]@{ Name = $name; Title = $name.Substring(0, 1).ToUpperInvariant() + $name.Substring(1); Overview = ''; Passed = $false; Tiles = @(); Source = $source; Wanted = $one }
+        [pscustomobject]@{ Name = $name; Title = $name.Substring(0, 1).ToUpperInvariant() + $name.Substring(1); Overview = ''; Passed = $false; Tiles = @(); Source = $Source; Wanted = $one }
     })
 
     # ciqkit builds into CIQKIT_BIN and takes pictures of the last build there, so every

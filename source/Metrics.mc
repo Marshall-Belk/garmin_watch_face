@@ -2,7 +2,6 @@ import Toybox.Activity;
 import Toybox.ActivityMonitor;
 import Toybox.Lang;
 import Toybox.Math;
-import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -64,10 +63,6 @@ module Metrics {
         return NO_DATA;
     }
 
-    function stepsText() as String {
-        return formatSteps(ActivityMonitor.getInfo().steps);
-    }
-
     function formatSteps(steps as Number?) as String {
         if (steps == null) {
             return NO_DATA;
@@ -78,30 +73,14 @@ module Metrics {
         return (steps / 1000).toString() + "," + (steps % 1000).format("%03d");
     }
 
-    function bodyBatteryText() as String {
-        var samples = SensorHistory.getBodyBatteryHistory({
-            :period => 3,
-            :order => SensorHistory.ORDER_NEWEST_FIRST
-        });
-        for (var s = samples.next(); s != null; s = samples.next()) {
-            var level = s.data;
-            if (level != null) {
-                return level.toNumber().toString();
-            }
-        }
-        return NO_DATA;
-    }
-
     function watchBattery() as Number {
         return System.getSystemStats().battery.toNumber();
     }
 
+    // Null without a reading, which leaves the weather out.
     function temperatureText(now as Weather.CurrentConditions) as String? {
         var celsius = now.temperature;
-        if (celsius == null) {
-            return null;
-        }
-        return formatTemperature(celsius, System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE);
+        return celsius == null ? null : IconData.formatDegrees(celsius);
     }
 
     // Rounds to a whole number before making text, because -0.4 formatted directly is "-0".

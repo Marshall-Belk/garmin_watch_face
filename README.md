@@ -101,7 +101,7 @@ Back up the key. The store only accepts updates to an app that are signed with t
 <details>
 <summary><b>Why <code>--release</code>?</b></summary>
 
-It leaves out debugging information and optimizes the code, so you test what a wearer would get. A plain `ciqkit build fr265` also runs on the watch, but it writes to the *same file name*, and so do `ciqkit sim launch` and the screenshot levels. Copy the file right after building it.
+It leaves out debugging information and optimizes the code, so you test what a wearer would get. A plain `ciqkit build fr265` also runs on the watch, but it writes to the *same file name*, and so does `ciqkit sim launch`. Copy the file right after building it.
 
 </details>
 
@@ -140,7 +140,7 @@ The battery never changes with either, because its color is a warning. The Forer
 
 1. **Make a branch**, or fork the project if you don't have write access.
 2. **Change one thing** and see it in the simulator: `ciqkit sim launch fr265`, then `ciqkit sim reload fr265` after each edit.
-3. **Test it** with `runtests quick`. If the look changed, also run `runtests look` and open the pictures.
+3. **Test it** with `runtests unit`. If the look changed, also run `runtests integration` and open the pictures.
 4. **Push it and open a pull request into `main`.** GitHub tests every push to a branch here. In a fork, turn on Actions first.
 
 Three rules keep the design consistent: fine black outlines, colored icons, and an off-white background on every watch, never plain white. `AGENTS.md` has the detailed rules, for people and AI agents alike.
@@ -150,19 +150,19 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 | To change | Edit |
 | --- | --- |
 | Positions and sizes | `Layout.mc` in `source-amoled/` (full color) or `source-mip/` (64 and 8 colors) |
-| What a value says | `source/IconData.mc`, or `source/Metrics.mc` for the time, date and main sensors |
+| What a value says | `source/IconData.mc`, or `source/Metrics.mc` for the time, date, weather and heart rate |
 | When the battery changes color | `source/Battery.mc` |
 | An icon, or add one | `design/icons/` and `design/icons.csv`, then [run the script](#icons-one-drawing-every-screen-size) |
 | A theme, an accent or any color, or add one | The [tables in `design/`](#colors-five-tables), then run the script |
 | The launcher icon | `design/launcher_icon.svg`, then run the script |
-| Which watches are tested, and when | `tests/levels.conf` |
+| What the tests run, on which watches, and the pictures | `tests/tests.yaml` |
 
 <details>
 <summary><b>Add a watch or a screen size</b></summary>
 
 - **A new watch with a listed screen size:** add it to `manifest.xml` and build. If the build warns about the launcher icon size, add a line to the end of `monkey.jungle`.
 - **An older watch (before Connect IQ 4.2):** also list it under `source-no-complications` in `monkey.jungle`. The build fails until you do.
-- **A new screen size:** add it to `SCREENS` in `tools/build_assets.py` and run the script for that size. Then give it a layout in `monkey.jungle` and add the watch to `manifest.xml`.
+- **A new screen size:** add it to `SCREENS` in `tools/build_assets.py` and run the script for that size. Then give it a layout in `monkey.jungle`, add the watch to `manifest.xml`, and add the size to `screens` in `tests/tests.yaml`.
 
 </details>
 
@@ -174,10 +174,10 @@ Three rules keep the design consistent: fine black outlines, colored icons, and 
 | `design/` | The artwork you edit: icons, font, and the tables of icons, themes and colors |
 | `resources-<shape>-<size>/` | Images and fonts for one screen size, **generated** from `design/` |
 | `tools/` | The script that generates them, and the test runner |
-| `tests/` | The unit tests and the test levels |
+| `tests/` | The unit tests, and `tests.yaml`: what each test level runs |
 | `store/` | Text and images for Garmin's store |
 | `bin/` | Builds. Not in Git, recreated as needed. |
-| `test-output/` | Everything tests produce, in one folder per level and watch. Start at its `results.md`. Not in Git. |
+| `test-output/` | Everything tests produce, in one folder per level and run. Start at its `results.md`. Not in Git. |
 
 Don't edit generated files, because the next run of `build_assets.py` overwrites them.
 
@@ -196,7 +196,7 @@ garmin_watch_face\
 │   ├── FineLineApp.mc            entry point
 │   ├── FineLineView.mc           draws the screen
 │   ├── FineLineDelegate.mc       opens the matching app when an icon is held
-│   ├── Metrics.mc                time, date, weather and main sensors, as text
+│   ├── Metrics.mc                time, date, weather, heart rate and watch battery, as text
 │   ├── IconData.mc               the value under each icon, as text
 │   ├── Icons.mc                  GENERATED: the list of icons and their layers
 │   ├── IconPicture.mc            one icon, loaded, colored and ready to draw
@@ -229,9 +229,9 @@ garmin_watch_face\
 │   ├── design_tables.py          reads and checks the tables in design\
 │   ├── update_design_page.py     brings Marshall's design page up to date
 │   ├── runtests.ps1              does the work for runtests.cmd
-│   ├── pictures.ps1              takes the pictures for look and look-full, and joins them
+│   ├── pictures.ps1              takes the pictures and joins them
 │   ├── report.ps1                writes the results.md pages in test-output\
-│   ├── scenarios.ps1             reads tests\scenarios.yaml and checks it
+│   ├── test-config.ps1           reads tests\tests.yaml and checks it
 │   └── garmin-linux.sh           runs one test step on GitHub
 ├── resources-<shape>-<size>\     GENERATED: one folder per screen size, 15 in total
 │   ├── icons\                    every icon as a small font
@@ -244,15 +244,14 @@ garmin_watch_face\
 │   └── settings\                 GENERATED: the phone app's settings menu, and all names
 │
 ├── tests\                        39 unit tests, plus:
-│   ├── levels.conf               which test level runs what
-│   └── scenarios.yaml            every picture: what the watch shows, and what to look for
-├── .github\workflows\test.yml    runs push and full on GitHub
+│   └── tests.yaml                the watches, what each test level runs, and every picture
+├── .github\workflows\test.yml    runs the tests on GitHub
 ├── store\                        store text and images
 ├── bin\                          builds, not in Git, recreated as needed
 └── test-output\                  what tests produce, not in Git
-    ├── results.md                start here: the newest result of every level
-    ├── <level>\<watch>\          results, logs, test build and pictures of one watch
-    ├── ciqkit-states.txt         copy of scenarios.yaml for ciqkit sim scenario
+    ├── results.md                start here: the newest run of every level
+    ├── <level>\<date_time>\      one run: its results, and a folder for each watch
+    ├── ciqkit-states.txt         copy of the pictures in tests.yaml, for ciqkit sim scenario
     └── manual\                   pictures and test runs you make without a level
 ```
 
@@ -320,7 +319,7 @@ Using the heart as the example, from this project's folder:
 
    `git restore` discards every change in those folders that you haven't staged. That's safe if you never edit them by hand.
 
-5. **Check it:** run `runtests quick`, then `runtests look-full` to see it on each kind of screen.
+5. **Check it:** run `runtests unit`, then `runtests integration fr265 venux1 fenix7 fr55` to see it on each kind of screen.
 
 </details>
 
@@ -331,7 +330,7 @@ Using the heart as the example, from this project's folder:
 2. **Add a row to `design\icons.csv`** with the next unused number, such as `63,cadence,activity,Cadence,themed`. The second column is the file name without `.svg`. The last says how it is colored: `themed`, `weather` (only an accent changes it) or `status` (nothing does). Never reuse or change a number, because watches in use have it saved.
 3. **Run `python tools\build_assets.py`.** It also updates `source\Icons.mc` and the phone settings menu.
 4. **Read its value** in `source\IconData.mc`. Until you do, it won't show the right data.
-5. **Update the icon counts** in `tests\IconTests.mc` and `tests\SpotTests.mc`, then run `runtests quick`.
+5. **Raise `COUNT`** in `tests\IconTests.mc`. If only the watch itself can calculate the value, also raise the 16 in `tests\SpotTests.mc`. Then run `runtests unit`.
 6. **Stage the new files** before undoing stray changes, as in "Change an icon":
 
    ```bat
@@ -383,7 +382,7 @@ On 64 and 8 colors an accent's other colors and gray use `second` from the table
 2. **Add its eight rows to `design\theme_colors.csv`**, one per slot. For 64 colors, use only `00`, `55`, `AA` and `FF` in each part. For 8 colors, only `00` and `FF`.
 3. **Draw its ice cream** as `design\theme_icons\mint.svg`. Copy another one. It has a cream rim, because the menu is black.
 4. **Run `python tools\build_assets.py`**, and undo stray changes as in "Change an icon". Stage `"resources-*/drawables/*"` and `"resources-*/settings/*"` too.
-5. **Look at it** on `fr265`, `fenix7` and `fr55`. Pale colors that look different on a PC can be the same on 64 colors.
+5. **Look at it** with `runtests integration fr265 fenix7 fr55 -only themes`. Pale colors that look different on a PC can be the same on 64 colors.
 
 No code changes.
 
@@ -394,45 +393,64 @@ No code changes.
 
 1. **Edit the table.** A new accent is a row in `design\accents.csv` with the next unused number. Leave its `_64` or `_8` columns empty to leave it out on those screens, if it would look like another one.
 2. **Run `python tools\build_assets.py code`.** It takes a second and draws nothing. A color used in the drawings or the ice creams needs the full run, without `code`.
-3. **Run `runtests quick`.** It fails if two accents have the same color on a screen.
+3. **Run `runtests unit`.** It fails if two accents have the same color on a screen.
 
 </details>
 
 ## Test it
 
-There are 39 unit tests. Each level runs all 39 on more watches than the one before, because most mistakes that tests can catch here depend on the screen: text that fits one watch can be cut on another.
+There are four levels. Each is one kind of test, and runs on its own watches unless you name others:
+
+| Command | What it does | Its own watches | Time on a PC |
+| --- | --- | --- | --- |
+| `runtests smoke` | Compiles the app. No simulator | 12: one per screen size | 1 to 2 min |
+| `runtests unit` | Runs the 39 unit tests in the simulator | 3: `fr265` `vivoactive5` `fr55` | 25 to 45 s |
+| `runtests integration` | Runs the whole face in the simulator and saves 10 pictures, for a person to check | 1: `fr265` | About 2 min |
+| `runtests release` | Builds the store package | All 91, always | About 5 min |
+
+In PowerShell or Git Bash, write `./runtests.cmd unit`. `runtests` alone lists every level, watch name and picture.
+
+### Choose watches and pictures
+
+Name the watches after the level. Most mistakes that tests can catch here depend on the screen, because text that fits one can be cut on another.
+
+| You write | It runs on |
+| --- | --- |
+| `runtests unit fr265, fr55` | These watches. Commas or spaces both work |
+| `runtests unit 416x416` | The watch that stands for this screen size. `416` is enough if only one size has it |
+| `runtests unit popular` | The Forerunner 265 and the two best sellers |
+| `runtests unit push` | 6 watches: one per kind of screen, and the largest |
+| `runtests smoke all` | 12 watches: one per screen size |
+
+`-only` chooses pictures, by group or by name:
+
+| You write | It saves |
+| --- | --- |
+| `runtests integration -only accents` | Every accent color |
+| `runtests integration fr55 -only battery-20, rain` | These two pictures |
+| `runtests integration fr265 venux1 fenix7 fr55 -only all` | Everything, on each kind of screen. About 20 minutes |
+
+The lists of watches, and what each level runs by itself, are at the top of `tests/tests.yaml`. Any watch in `manifest.xml` works.
+
+### When to run what
 
 ```mermaid
 flowchart TD
-    work["You or an agent<br/>change something"] --> quick
-    quick["<b>quick</b>, on your PC<br/>39 tests x 3 watches = <b>117 test runs</b><br/>about 25 seconds"]
-    quick -->|"push to a branch"| push
-    push["<b>push</b>, on GitHub<br/>39 tests x 6 watches = <b>234 test runs</b><br/>about 3 minutes"]
-    push -->|"merge into main"| full
-    full["<b>full</b>, on GitHub<br/>39 tests x 12 watches = <b>468 test runs</b><br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
-    work -.->|"only if the look changed"| look
-    look["<b>look</b> or <b>look-full</b>, on your PC<br/><b>10 or 74 pictures</b>, joined into overviews<br/>a person checks them"]
+    work["You or an agent<br/>change something"] --> unit
+    unit["<b>unit</b>, on your PC<br/>39 tests x 3 watches"]
+    unit -->|"push to a branch"| push
+    push["<b>unit push</b>, on GitHub<br/>39 tests x 6 watches<br/>about 3 minutes"]
+    push -->|"merge into main"| main
+    main["<b>unit all</b> and <b>release</b>, on GitHub<br/>39 tests x 12 watches<br/>+ release build of all <b>91 watches</b><br/>about 6 to 7 minutes"]
+    work -.->|"only if the look changed"| integration
+    integration["<b>integration</b>, on your PC<br/>pictures, joined into overviews<br/>a person checks them"]
+    work -.->|"only if it might not<br/>compile for some screens"| smoke
+    smoke["<b>smoke</b>, on your PC<br/>builds for 12 watches"]
 ```
 
-| Level | Starts when | Watches | Test runs | Release builds | Pictures | Time |
-| --- | --- | --- | --- | --- | --- | --- |
-| `quick` | You run it | 3: `fr265` `vivoactive5` `fr55` | 117 | none | none | About 25 s |
-| `push` | GitHub, on every push to a branch | 6: those, plus `fenix7` `venux1` `fenix9pro51mm` | 234 | none | none | About 3 min |
-| `full` | GitHub, on every merge or push to `main` | 12: one per screen size | 468 | All 91 | none | About 6 to 7 min |
-| `look` | You run it | 1: `fr265` | none | none | 10 | About 2 min |
-| `look-full` | You run it | 4: one per kind of screen | none | none | 74 | About 15 min |
+`unit` also compiles the app for its watches first, so after `unit all`, `smoke` finds little new.
 
-### Run the tests
-
-From this project's folder:
-
-| Command | What it does |
-| --- | --- |
-| `runtests` | Lists the levels |
-| `runtests quick` | Runs a level |
-| `runtests quick fenix7` | Runs the 39 tests on one other watch instead |
-
-In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before merging, open Tests on GitHub's Actions page, choose **Run workflow** and pick the branch. That's worth doing for a risky change, because `full` otherwise runs only once the change is on main.
+To run the checks of main before merging, open Tests on GitHub's Actions page, choose **Run workflow** and pick the branch. That's worth doing for a risky change, because they otherwise run only once the change is on main.
 
 <details>
 <summary><b>What the 39 tests check</b></summary>
@@ -451,80 +469,85 @@ In PowerShell or Git Bash, write `./runtests.cmd quick`. To run `full` before me
 <details>
 <summary><b>Where the times come from</b></summary>
 
-`push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. `quick` and `full` are estimates. `quick` comes from the times of its builds on one PC. `full` last took 5 min 50 s, when there were only 7 tests. `look` took 2 min 5 s on January 1, 2027, or about 12 s per picture, most of it waiting for the simulator. `look-full` is an estimate from three of its four watches, which took 3 to 5 minutes each.
+All on one PC, on January 1, 2027. The same test can take twice as long when the PC is busy.
+
+| One watch, `runtests unit` | Seconds |
+| --- | --- |
+| Building the app | 7 |
+| Starting the simulator, only for the first watch | 4 |
+| Loading the app and running the 39 tests | 3, of which the tests are about 1 |
+
+So fewer tests would hardly save time, but fewer watches do.
+
+On GitHub, `unit push` took 2 min 49 s on December 30, 2026, or about 23 s per watch. The checks of main are an estimate: they last took 5 min 50 s, when there were only 7 tests.
 
 </details>
 
 ### Read the results
 
-Every run writes pages you can open in VS Code. **Start at `test-output\results.md`** and press Ctrl+Shift+V. It has the newest result of each level and links to the rest.
+Every run gets its own folder, named after its date and time, with pages you can open in VS Code. **Start at `test-output\results.md`** and press Ctrl+Shift+V. It links to the newest run of each level.
 
 ```text
 test-output\
-├── results.md                        every level: newest result and date
-├── quick\                            one folder per level
-│   ├── results.md                    every watch: ✅ or ❌, date, time taken
-│   ├── fr265\                        one folder per watch
-│   │   ├── results.md                every test: result, what it checks, link to its code. Failures first
-│   │   ├── result.json               the same result for the pages above
-│   │   ├── logs\
-│   │   │   ├── build.log             what the compiler said
-│   │   │   └── tests.log             everything the tests said
-│   │   └── build\                    the test app that ran
-│   ├── vivoactive5\
-│   └── fr55\
-├── push\                             the same, if you run it on your PC
-├── full\                             the same, plus:
-│   └── release\                      the release build (.iq) and its build.log
-├── look\
-│   ├── results.md
-│   └── fr265\
-│       ├── results.md                the overviews, then every picture with its text
-│       ├── pictures\
-│       │   ├── overview-battery.png  all pictures of a kind in one
-│       │   ├── overview-themes.png
-│       │   ├── screens\              what no other folder shows: always-on.png
-│       │   ├── battery\              battery-20.png, battery-19.png, ...
-│       │   └── themes\               vanilla.png, sherbet.png, ...
-│       ├── logs\                     build.log, pictures.log
-│       └── build\                    the app in the pictures
-├── look-full\                        the same for four watches, plus accents\ and more in screens\
+├── results.md                        the newest run of each level
+├── unit\                             one folder per level
+│   ├── 2027-01-01_18-05-10\          one folder per run: year-month-day_hour-minute-second
+│   │   ├── results.md                every watch: ✅ or ❌, and time taken
+│   │   ├── run.json                  the same result, for the page above
+│   │   ├── fr265\                    one folder per watch
+│   │   │   ├── results.md            every test: result, what it checks, link to its code. Failures first
+│   │   │   ├── logs\                 build.log: the compiler. tests.log: the tests
+│   │   │   └── build\                the test app that ran
+│   │   ├── vivoactive5\
+│   │   └── fr55\
+│   └── 2027-01-01_17-48-05\
+├── integration\
+│   └── 2027-01-01_18-12-30\
+│       ├── results.md
+│       └── fr265\
+│           ├── results.md            the overviews, then every picture with its text
+│           ├── pictures\
+│           │   ├── overview-battery.png      all pictures of a group in one
+│           │   ├── overview-themes.png
+│           │   ├── battery\          battery-20.png, battery-19.png, ...
+│           │   ├── screens\          what no other group shows: always-on.png
+│           │   └── themes\           vanilla.png, sherbet.png, ...
+│           ├── logs\                 build.log, pictures.log
+│           └── build\                the app in the pictures
+├── smoke\                            the same, with only a build for each watch
+├── release\                          has package\ instead of watches: the release build (.iq)
 └── manual\                           what you make yourself with "ciqkit test" and "ciqkit sim shot"
 ```
 
-- **Each run replaces only the watches it ran.** `runtests quick fr55` leaves the results of `fr265` alone.
+- **Only the newest 10 runs of each level stay.** Older ones are deleted after a run. Change `keep` in `tests/tests.yaml` to keep more, and copy anything you want to keep for good somewhere else.
 - **Failed runs get a page too**, also when the build fails. A run that was stopped says DID NOT FINISH.
 - **Each test needs a comment above it** that says what it checks. That comment is the text on the page.
 
-**Test builds and release builds are different things.** A watch can't run source code, so every level first compiles an app to test. Those are test builds, in each `build\` folder. They hold extra code for finding mistakes and are never published. A release build is the finished package for the store, for all 91 watches. Only `full` makes one.
+**Test builds and release builds are different things.** A watch can't run source code, so every level first compiles an app to test. Those are test builds, in each `build\` folder. They hold extra code for finding mistakes and are never published. A release build is the finished package for the store, for all 91 watches. Only `release` makes one.
 
 ### Take screenshots
 
-Unit tests save no pictures. The two `look` levels do, and only on your PC. The simulator closes and reopens while they run.
+Unit tests save no pictures. `runtests integration` does, and only on your PC. The simulator closes and reopens while it runs. It takes about 12 to 15 seconds per picture.
 
-| Command | What it saves |
-| --- | --- |
-| `runtests look` | The Forerunner 265, 10 pictures: battery levels, themes and always-on. No accent colors, to keep it quick |
-| `runtests look-full` | `fr265`, `venux1`, `fenix7` and `fr55`: 74 pictures, with accents and weather too |
-| `runtests look-full fr265` | Only one of those watches. Use this after changing an accent color |
+Without other words it saves 10 pictures of the Forerunner 265: battery levels, themes and always-on. It leaves out the accent colors, to keep it quick. After changing one, run `runtests integration -only accents`.
 
-**Open `test-output\look\fr265\results.md`** and press Ctrl+Shift+V in VS Code. It starts with the overviews, which join several pictures into one. Below them is every picture with its own text:
+**Open the `results.md` in the watch's folder of that run** and press Ctrl+Shift+V in VS Code. It starts with the overviews, which join several pictures into one. Below them is every picture with its own text:
 
 - **Shows:** what the picture is
 - **Look for:** what must be right in it
-- **Made by:** a link to its entry in `tests/scenarios.yaml` or its table row, and to the level that asked for it
+- **Made by:** a link to its entry in `tests/tests.yaml` or its table row, and who asked for it
 - **Related unit test:** a link to the test of the same thing, if there is one. Unit tests don't take pictures themselves.
 
 | Overview | What it shows |
 | --- | --- |
 | `overview-battery.png` | 100, 20, 19, 11, 10 and 0%: both sides of each color change. In 12-hour time |
 | `overview-themes.png` | Every theme, in 24-hour time |
-| `overview-accents.png` | Every accent color that watch offers. Only in `look-full` |
+| `overview-accents.png` | Every accent color that watch offers. Only with `-only` |
 | `overview-screens.png` | What no other overview shows, such as rain and always-on. Only if there is more than one such picture |
 
 - **Look at the pictures.** "Passed" only means they were saved, not that they look right.
-- **If a picture is missing**, its overview isn't made and the level says FAILED.
-- **To keep pictures, copy them somewhere else.** The next run of that level and watch replaces them.
+- **If a picture is missing**, its overview isn't made and the run says FAILED.
+- **A watch without an always-on mode** leaves that picture out.
 - **The pictures use the default spots, theme and accent** unless they show another one. Your own choices in the simulator are put back afterwards, and the simulator is left closed.
 - **For one picture of the open simulator**, run `ciqkit sim shot`. It goes to `test-output\manual\`.
 
@@ -532,21 +555,21 @@ Unit tests save no pictures. The two `look` levels do, and only on your PC. The 
 <summary><b>Change what the pictures show</b></summary>
 
 - **A new theme or accent** is included by itself, because the list comes from the build.
-- **A new picture**, such as fog, is an entry in `tests/scenarios.yaml`, unless another picture already shows the same thing. Add it below `pictures:` of the `screens` group:
+- **A new picture**, such as fog, is an entry in `tests/tests.yaml`, unless another picture already shows the same thing. Add it below `pictures:` of the `screens` group:
 
   ```yaml
-      fog:
-        shows: Fog at 4 degrees.
-        look_for: The fog cloud, and 4 degrees.
-        weather:
-          condition: Fog
-          temperature: 4
+        fog:
+          shows: Fog at 4 degrees.
+          look_for: The fog cloud, and 4 degrees.
+          weather:
+            condition: Fog
+            temperature: 4
   ```
 
-  `look-full` now takes it on the Forerunner 265, which has the whole `screens` group. For another watch, or for `look`, add `fog` to its line in `tests/levels.conf`.
-- **A new group** is a new name at the left of that file, with its own `pictures:`. Add the name to a line in `tests/levels.conf`. Its pictures get a folder and an overview with that name.
+  Take it with `runtests integration -only fog`. To take it every time, add `fog` to the `pictures` of `integration`, at the top of the file.
+- **A new group** is a new name below `pictures:` at the left, with its own `pictures:`. Its pictures get a folder and an overview with that name.
 
-Every picture starts from `defaults` at the top of the file and lists only what is different, so the order never matters. It can have these fields:
+Every picture starts from `defaults` and lists only what is different, so the order never matters. It can have these fields:
 
 | Field | What it is |
 | --- | --- |
@@ -561,7 +584,7 @@ Every picture starts from `defaults` at the top of the file and lists only what 
 
 A run stops before the first picture, with the line number, if a field is missing, misspelled or has a wrong value, or if a named test doesn't exist. Write text on one line, without quotes.
 
-To see one of these states yourself, run `ciqkit sim scenario battery-20` after any look run. A state that changes both the weather and something else needs two commands. They are in `test-output\ciqkit-states.txt`.
+To see one of these states yourself, run `ciqkit sim scenario battery-20` after any `runtests integration`. A state that changes both the weather and something else needs two commands. They are in `test-output\ciqkit-states.txt`.
 
 </details>
 
@@ -632,9 +655,11 @@ The store images are in `store/`, next to the text for the listing:
 </details>
 
 <details>
-<summary><b>Tests: three sizes, and no signing key on GitHub</b></summary>
+<summary><b>Tests: one file, and no signing key on GitHub</b></summary>
 
-**Tests come in three sizes.** The more a mistake would cost, the more is checked, so a small change gets an answer in seconds and main gets everything. All levels read `tests/levels.conf`, because a pipeline with its own list slowly drifts from what you run yourself. Pictures are separate levels: a person has to judge them, so they can't pass or fail on GitHub.
+**Each kind of test is a level, and its watches are a separate choice.** So any test can run on any watch. The more a mistake would cost, the more watches are checked: a small change gets an answer in seconds, and main gets every screen size. GitHub reads the same `tests/tests.yaml` as you do, because a pipeline with its own list slowly drifts from what you run yourself. Pictures never run there: a person has to judge them.
+
+**Watches are chosen by screen size.** Fonts and positions depend only on the size, so 12 watches cover all 91. Each size has one watch that stands for it. Adding a watch with a new size stops every test on a PC until the size has one too.
 
 **GitHub never gets the signing key.** The compiler needs a signature, but only the store checks whose it is, so test builds there use a throwaway key.
 

@@ -20,18 +20,19 @@ module SpotTests {
                 seen.add(kinds[i]);
             }
         }
-        Test.assertEqualMessage(seen.size(), 63, "number of icons in the menu");
+        Test.assertEqualMessage(seen.size(), IconTests.COUNT, "number of icons in the menu");
         return true;
     }
 
-    // The Customize menu offers 63 icons on newer watches and 47 on older ones.
+    // The Customize menu offers every icon on newer watches. Older ones leave out the 16 values
+    // that only the watch itself can calculate, such as VO2 max.
     (:test)
     function menuOffersWhatTheWatchHas(logger as Logger) as Boolean {
         var count = 0;
         for (var group = 0; group < Icons.GROUP_COUNT; group++) {
             count += IconData.offered(group).size();
         }
-        Test.assertEqualMessage(count, WatchValues.AVAILABLE ? 63 : 47, "icons on offer");
+        Test.assertEqualMessage(count, WatchValues.AVAILABLE ? IconTests.COUNT : IconTests.COUNT - 16, "icons on offer");
         return true;
     }
 

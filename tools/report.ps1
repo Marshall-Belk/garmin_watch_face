@@ -1,15 +1,14 @@
-# The pages of test-output: an results.md for each watch, each level and all levels together.
+# The pages of test-output: a results.md for each watch, each run and all levels together.
 # Used by runtests.ps1. Must work in Windows PowerShell 5.1 and in PowerShell 7 on Linux.
 #
-#   test-output/results.md                    the newest result of every level
-#   test-output/<level>/results.md            every watch of a level
-#   test-output/<level>/<watch>/results.md    every test or picture of one watch
+#   test-output/results.md                           the newest run of every level
+#   test-output/<level>/<date_time>/results.md       every watch of one run
+#   test-output/<level>/<date_time>/<watch>/results.md    every test or picture of one watch
 #
-# Each watch folder also has a result.json. The two upper pages are made from those, so running
-# one watch again keeps the others.
+# Each run also has a run.json. The top page is made from those.
 $outputRoot = Join-Path $root 'test-output'
 # From a watch folder up to the project, for links to the source.
-$up = '../../..'
+$up = '../../../..'
 
 function Write-Text([string]$Path, $Lines) {
     # Without a byte order mark, which Out-File would add in 5.1.
@@ -59,31 +58,67 @@ function Format-TestLink([string]$Name) {
     return "[$Name]($up/$($test.File)#L$($test.Line))"
 }
 
+# --- one run -------------------------------------------------------------------
+# Makes the folder of this run, named after the local time so that the newest sorts last. Dashes,
+# because Windows allows no colon in a name. $Planned: everything that gets a folder in it.
+function Start-Run([string]$Name, [string]$Command, [string[]]$Planned) {
+    $levelFolder = Join-Path $outputRoot $Name
+    New-Item -ItemType Directory -Force -Path $levelFolder | Out-Null
+    while ($true) {
+        $now = Get-Date
+        $stamp = $now.ToString('yyyy-MM-dd_HH-mm-ss', [Globalization.CultureInfo]::InvariantCulture)
+        $folder = Join-Path $levelFolder $stamp
+        # Without -Force this fails if the folder exists. Another run started in this second then,
+        # so this one takes the next.
+        try { New-Item -ItemType Directory -Path $folder -ErrorAction Stop | Out-Null; break }
+        catch { if (-not (Test-Path -LiteralPath $folder)) { throw } }
+        Start-Sleep -Milliseconds 200
+    }
+    $script:thisRun = [pscustomobject]@{
+        Folder = $folder; Path = "test-output/$Name/$stamp"; Level = $Name; Planned = $Planned
+        Clock = [Diagnostics.Stopwatch]::StartNew(); Results = @{}
+        Info = [pscustomobject]@{ level = $Name; folder = $stamp; command = $Command; status = 'unfinished'; summary = ''; when = (Format-When $now); seconds = 0 }
+    }
+    Update-Pages
+}
+function Complete-Run([bool]$Passed) {
+    $info = $script:thisRun.Info
+    $info.status = if ($Passed) { 'passed' } else { 'failed' }
+    $info.seconds = [int]$script:thisRun.Clock.Elapsed.TotalSeconds
+    Update-Pages
+}
+function Format-When([datetime]$Time) { return $Time.ToString('MMM d, yyyy, h:mm tt', [Globalization.CultureInfo]::InvariantCulture) }
+
+# Deletes the oldest runs of this level. Only folders directly in it that are named exactly like
+# a run, and no links to another folder. Directory.Delete doesn't follow links further down.
+function Remove-OldRuns([int]$Keep) {
+    $levelFolder = Get-Item -LiteralPath (Split-Path $script:thisRun.Folder -Parent)
+    if ((Get-Item -LiteralPath $outputRoot).Attributes -band [IO.FileAttributes]::ReparsePoint -or $levelFolder.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
+    $runs = @(Get-ChildItem -LiteralPath $levelFolder.FullName -Directory | Where-Object {
+        $_.Name -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\z' -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
+    } | Sort-Object Name -Descending)
+    foreach ($old in $runs | Select-Object -Skip $Keep) {
+        if ($old.FullName -eq $script:thisRun.Folder) { continue }
+        try { [IO.Directory]::Delete($old.FullName, $true); Write-Host "Deleted an old run: $($old.Name) (tests.yaml keeps $Keep)" }
+        catch { Write-Host "Couldn't delete the old run $($old.Name): $($_.Exception.InnerException.Message)" }
+    }
+}
+
 # --- one watch -----------------------------------------------------------------
-# Empties a folder of an earlier run and says so, in case this run never gets to its end.
+# Makes its folder and says it isn't finished, in case this run never gets to its end.
 function Start-Result([string]$Name) {
-    $folder = Join-Path (Join-Path $outputRoot $Level) $Name
-    if (Test-Path -LiteralPath $folder) {
-        try { Get-ChildItem -LiteralPath $folder -Force | Remove-Item -Recurse -Force }
-        catch { Stop-WithError "can't clear test-output/$Level/${Name}: $($_.Exception.Message) Close what uses it, then run again." }
-    }
+    $folder = Join-Path $script:thisRun.Folder $Name
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
-    $now = Get-Date
-    $result = [pscustomobject]@{
-        name = $Name; status = 'unfinished'; summary = 'the run was stopped or crashed'
-        when = $now.ToString('MMM d, yyyy, h:mm tt', [Globalization.CultureInfo]::InvariantCulture)
-        stamp = [long]($now.ToUniversalTime() - [datetime]'1970-01-01').TotalSeconds
-        seconds = 0
-    }
-    Save-Result $folder $result @('The run was stopped or crashed, or is still going. Nothing here is a result.')
+    $result = [pscustomobject]@{ name = $Name; status = 'unfinished'; summary = 'still going, or stopped halfway'; when = (Format-When (Get-Date)); seconds = 0 }
+    Save-Result $folder $result @('This is still going, or was stopped or crashed. Nothing here is a result.')
     return [pscustomobject]@{ Folder = $folder; Result = $result; Clock = [Diagnostics.Stopwatch]::StartNew() }
 }
 function Save-Result([string]$Folder, $Result, [string[]]$Body) {
     $took = if ($Result.status -eq 'unfinished') { '' } else { " It took $(Format-Seconds $Result.seconds)." }
     $top = "# $Level, $($Result.name): $($words[$Result.status])", '',
-        "**$($Result.summary)**. Started $($Result.when).$took", '', "[All of $Level](../results.md) | [All levels](../../results.md)", ''
+        "**$($Result.summary)**. Started $($Result.when).$took", '', "[All of this run](../results.md) | [All levels](../../../results.md)", ''
     Write-Text (Join-Path $Folder 'results.md') ($top + $Body)
-    Write-Text (Join-Path $Folder 'result.json') (ConvertTo-Json $Result)
+    $script:thisRun.Results[[string]$Result.name] = $Result
     Update-Pages
 }
 function Complete-Result($Run, [bool]$Passed, [string]$Summary, [string[]]$Body) {
@@ -196,7 +231,7 @@ function Complete-PictureResult($Run, [bool]$Built, $Groups, [string[]]$BuildLin
         foreach ($tile in $group.Tiles) {
             $body += "### $($tile.Label)", ''
             $body += if ($tile.Saved) { "![$($tile.Label)](pictures/$($group.Name)/$($tile.File))" } else { '**No picture.** See the picture log.' }
-            $body += '', "- **Shows:** $($tile.Shows)", "- **Look for:** $($tile.LookFor)", "- **Made by:** $($tile.Made), in $($group.Source)"
+            $body += '', "- **Shows:** $($tile.Shows)", "- **Look for:** $($tile.LookFor)", "- **Made by:** $($tile.Made), $($group.Source)"
             if ($tile.Tests) { $body += "- **Related unit test:** $(@($tile.Tests | ForEach-Object { Format-TestLink $_ }) -join ', ')" }
             $body += ''
         }
@@ -206,46 +241,33 @@ function Complete-PictureResult($Run, [bool]$Built, $Groups, [string[]]$BuildLin
 }
 
 # --- the two upper pages ---------------------------------------------------------
-function Get-PlannedNames([string]$Name) {
-    $wanted = $levels[$Name]
-    $names = @()
-    if ($wanted.Contains('export')) { $names += 'release' }
-    $names += @($wanted['build']) + @($wanted['unit'])
-    $names += @($wanted.Keys | Where-Object { $_ -like 'pictures.*' } | ForEach-Object { $_.Substring(9) })
-    return @($names | Where-Object { $_ } | Select-Object -Unique)
-}
-
 function Update-Pages {
-    $top = @('# Test results', '', 'The newest result of every level. Each run replaces only the watches it ran.', '',
-        '| Level | Result | Watches | Last run |', '| --- | --- | --- | --- |')
+    $run = $script:thisRun
+    $info = $run.Info
+    $good = @($run.Results.Values | Where-Object { $_.status -eq 'passed' }).Count
+    $info.summary = if ($run.Planned.Count -eq 1 -and $run.Results.Count) { "$($run.Planned[0]): $(@($run.Results.Values)[0].summary)" } else { "$good of $($run.Planned.Count) watches passed" }
+
+    $took = if ($info.status -eq 'unfinished') { ' Still going, or stopped halfway.' } else { " It took $(Format-Seconds $info.seconds)." }
+    $page = @("# $($info.level): $($words[$info.status])", '', "``$($info.command)``, started $($info.when).$took", '', '[All levels](../../results.md)', '',
+        '| Watch | Result | Details | Time |', '| --- | --- | --- | --- |')
+    foreach ($name in $run.Planned) {
+        $result = $run.Results[$name]
+        if (-not $result) { $page += "| $name | not run | | |"; continue }
+        $time = if ($result.status -eq 'unfinished') { '' } else { Format-Seconds $result.seconds }
+        $page += "| [$name]($name/results.md) | $(if ($result.status -eq 'passed') { $yes } else { $no }) | $(Format-Cell $result.summary) | $time |"
+    }
+    Write-Text (Join-Path $run.Folder 'results.md') $page
+    Write-Text (Join-Path $run.Folder 'run.json') (ConvertTo-Json $info)
+
+    $top = @('# Test results', '', 'The newest run of every level. Older runs are in the folders beside it.', '',
+        '| Level | Result | Details | Command | Started | Time |', '| --- | --- | --- | --- | --- | --- |')
     foreach ($name in $levels.Keys) {
-        $folder = Join-Path $outputRoot $name
-        $planned = Get-PlannedNames $name
-        $results = @{}
-        foreach ($file in Get-ChildItem -Path (Join-Path $folder '*/result.json') -ErrorAction SilentlyContinue) {
-            $result = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
-            $results[[string]$result.name] = $result
-        }
-        if ($results.Count -eq 0) { $top += "| $name | not run on this computer | $($planned.Count) | |"; continue }
-
-        $extra = @($results.Keys | Where-Object { $_ -notin $planned } | Sort-Object)
-        $failed = @($results.Values | Where-Object { $_.status -ne 'passed' })
-        $waiting = @($planned | Where-Object { -not $results.ContainsKey($_) })
-        $state = if ($failed) { "FAILED, $($failed.Count) of $($results.Count)" } elseif ($waiting) { "passed so far, $($waiting.Count) not run" } else { 'passed' }
-        $newest = $results.Values | Sort-Object stamp | Select-Object -Last 1
-        $top += "| [$name]($name/results.md) | $(if ($failed) { "$no $($failed.Count) of $($results.Count) failed" } elseif ($waiting) { "$yes $($waiting.Count) not run yet" } else { $yes }) | $($results.Count - $extra.Count) of $($planned.Count) | $($newest.when) |"
-
-        $page = @("# ${name}: $state", '', '[All levels](../results.md)', '', '| Watch | Result | Details | Started | Time |', '| --- | --- | --- | --- | --- |')
-        foreach ($watch in $planned + $extra) {
-            $label = if ($watch -eq 'release') { 'every watch, release build' } elseif ($watch -in $extra) { "$watch (extra)" } else { $watch }
-            $result = $results[$watch]
-            if (-not $result) { $page += "| $label | not run | | | |"; continue }
-            $word = if ($result.status -eq 'passed') { $yes } else { $no }
-            $time = if ($result.status -eq 'unfinished') { '' } else { Format-Seconds $result.seconds }
-            $page += "| [$label]($watch/results.md) | $word | $(Format-Cell $result.summary) | $($result.when) | $time |"
-        }
-        if ($extra) { $page += '', 'Extra: run by name, not part of the level.' }
-        Write-Text (Join-Path $folder 'results.md') $page
+        $files = @(Get-ChildItem -Path (Join-Path (Join-Path $outputRoot $name) '*/run.json') -ErrorAction SilentlyContinue | Sort-Object { $_.Directory.Name })
+        if (-not $files) { $top += "| $name | not run on this computer | | | | |"; continue }
+        $newest = Get-Content -LiteralPath $files[-1].FullName -Raw | ConvertFrom-Json
+        $result = switch ($newest.status) { 'passed' { $yes } 'failed' { $no } default { "$no did not finish" } }
+        $time = if ($newest.status -eq 'unfinished') { '' } else { Format-Seconds $newest.seconds }
+        $top += "| [$name]($name/$($newest.folder)/results.md) | $result | $(Format-Cell $newest.summary) | ``$($newest.command)`` | $($newest.when) | $time |"
     }
     Write-Text (Join-Path $outputRoot 'results.md') $top
 }

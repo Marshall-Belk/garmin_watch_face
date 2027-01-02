@@ -28,7 +28,8 @@ class FineLineView extends WatchUi.WatchFace {
 
     // The three data spots, left to right: which icon, its picture and its value. Only the
     // chosen pictures are in memory, so more icons to choose from cost nothing here.
-    private var _kinds as Array<Number> = [Icons.HEART, Icons.STEPS, Icons.BOLT] as Array<Number>;
+    // loadSettings() fills them.
+    private var _kinds as Array<Number> = [0, 0, 0] as Array<Number>;
     private var _shown as Array<Number?> = [null, null, null] as Array<Number?>;
     private var _pictures as Array<IconPicture?> = [null, null, null] as Array<IconPicture?>;
     private var _values as Array<String> = ["", "", ""] as Array<String>;

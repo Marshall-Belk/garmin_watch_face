@@ -6,6 +6,9 @@ import Toybox.WatchUi;
 (:test)
 module IconTests {
 
+    // How many icons can be picked. Change it after adding one to design/icons.csv.
+    const COUNT = 63;
+
     // Runs every icon on the simulated watch, so one that a model can't measure shows "--"
     // instead of crashing the face.
     (:test)
@@ -21,7 +24,7 @@ module IconTests {
             logger.debug("icon " + kind + ": " + text);
             Test.assertMessage(text.length() > 0, "no text for icon " + kind);
         }
-        Test.assertEqualMessage(count, 63, "number of icons");
+        Test.assertEqualMessage(count, COUNT, "number of icons");
         return true;
     }
 
